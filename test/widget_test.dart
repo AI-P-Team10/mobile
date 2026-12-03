@@ -64,7 +64,7 @@ void main() {
     );
   });
 
-  testWidgets('Rejects invalid credentials and restores a saved demo session', (
+  testWidgets('Restores a demo session and clears it on logout', (
     tester,
   ) async {
     Future<void> launchApp() async {
@@ -95,5 +95,21 @@ void main() {
     await launchApp();
     expect(find.text('작업자 홈'), findsOneWidget);
     expect(submit, findsNothing);
+
+    await tester.tap(find.widgetWithText(TextButton, '내 정보'));
+    await tester.pumpAndSettle();
+    expect(find.text('김현장'), findsOneWidget);
+    final logout = find.widgetWithText(FilledButton, '로그아웃');
+    await tester.ensureVisible(logout);
+    await tester.tap(logout);
+    await tester.pumpAndSettle();
+    expect(submit, findsOneWidget);
+    expect(Navigator.of(tester.element(submit)).canPop(), isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await (await SharedPreferences.getInstance()).reload();
+    await launchApp();
+    expect(submit, findsOneWidget);
+    expect(find.text('작업자 홈'), findsNothing);
   });
 }

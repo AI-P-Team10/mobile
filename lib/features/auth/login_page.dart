@@ -4,7 +4,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
 import 'demo_auth.dart';
-import 'worker_home_placeholder.dart';
+import 'worker_shell.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -49,7 +49,7 @@ class _LoginPageState extends State<LoginPage> {
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const WorkerHomePlaceholder()),
+      MaterialPageRoute<void>(builder: (_) => const WorkerShell()),
     );
   }
 

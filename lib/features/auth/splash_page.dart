@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'demo_auth.dart';
 import 'login_page.dart';
-import 'worker_home_placeholder.dart';
+import 'worker_shell.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -24,8 +24,7 @@ class _SplashPageState extends State<SplashPage> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              signedIn ? const WorkerHomePlaceholder() : const LoginPage(),
+          builder: (_) => signedIn ? const WorkerShell() : const LoginPage(),
         ),
       );
     });

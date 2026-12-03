@@ -28,4 +28,13 @@ class DemoAuth {
     }
     return '로그인 상태를 저장하지 못했습니다. 다시 시도해 주세요.';
   }
+
+  static Future<bool> signOut() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      return await preferences.remove(_sessionKey);
+    } on Exception {
+      return false;
+    }
+  }
 }
