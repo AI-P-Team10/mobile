@@ -5,6 +5,8 @@ class AppTextField extends StatelessWidget {
     super.key,
     required this.label,
     this.hintText,
+    this.labelAbove = false,
+    this.compact = false,
     this.controller,
     this.validator,
     this.keyboardType,
@@ -13,6 +15,8 @@ class AppTextField extends StatelessWidget {
 
   final String label;
   final String? hintText;
+  final bool labelAbove;
+  final bool compact;
   final TextEditingController? controller;
   final FormFieldValidator<String>? validator;
   final TextInputType? keyboardType;
@@ -22,19 +26,45 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return TextFormField(
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(11));
+
+    final field = TextFormField(
       controller: controller,
       validator: validator,
       keyboardType: keyboardType,
       obscureText: obscureText,
-      style: TextStyle(color: colors.onSurface),
+      style: TextStyle(
+        color: colors.onSurface,
+        fontSize: compact ? 13 : null,
+        height: compact ? 19 / 13 : null,
+      ),
       decoration: InputDecoration(
-        labelText: label,
+        labelText: labelAbove ? null : label,
         hintText: hintText,
         filled: true,
-        fillColor: colors.surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+        fillColor: compact ? const Color(0xFFF9FAFB) : colors.surface,
+        border: border,
+        enabledBorder: compact
+            ? border.copyWith(
+                borderSide: const BorderSide(color: Color(0xFFE6EAF0)),
+              )
+            : null,
+        isDense: compact ? true : null,
+        constraints: compact ? const BoxConstraints(minHeight: 39) : null,
+        contentPadding: compact
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
+            : null,
       ),
+    );
+
+    if (!labelAbove) return field;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Semantics(textField: true, label: label, child: field),
+      ],
     );
   }
 }

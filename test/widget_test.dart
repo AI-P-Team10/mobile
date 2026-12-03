@@ -1,11 +1,115 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Shows the safety report start page', (tester) async {
-    await tester.pumpWidget(const SafetyReportApp());
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    expect(find.text('현장 안전 제보'), findsOneWidget);
-    expect(find.text('현장의 이상 상황을 사진으로 제보하세요.'), findsOneWidget);
+  testWidgets('Shows the splash before opening login', (tester) async {
+    await tester.pumpWidget(const SafetyReportApp());
+    expect(find.bySemanticsLabel('세이프로그'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(find.text('부여받은 계정으로 로그인하세요.'), findsOneWidget);
+    for (final field in tester.widgetList<InputDecorator>(
+      find.byType(InputDecorator),
+    )) {
+      expect(
+        field.decoration.enabledBorder?.borderSide.color,
+        const Color(0xFFE6EAF0),
+      );
+    }
+    final inputs = find.byType(InputDecorator);
+    expect(inputs, findsNWidgets(2));
+    expect(tester.getSize(inputs.first).height, 39);
+    expect(tester.getSize(inputs.last).height, 39);
+    final notice = find.byKey(const ValueKey('login_access_notice'));
+    expect(tester.getSize(notice).height, 78);
+
+    final submit = find.widgetWithText(FilledButton, '로그인');
+    expect(tester.getSize(submit).height, 46);
+    final label = find.descendant(of: submit, matching: find.text('로그인'));
+    final style = DefaultTextStyle.of(tester.element(label)).style;
+    expect(style.fontFamily, 'Noto Sans KR');
+    expect(style.fontSize, 14);
+    expect(style.fontWeight, FontWeight.w700);
+  });
+
+  testWidgets('Checks email and password before submission', (tester) async {
+    await tester.pumpWidget(const SafetyReportApp());
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+
+    final submit = find.widgetWithText(FilledButton, '로그인');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('이메일을 입력해 주세요.'), findsOneWidget);
+    expect(find.text('비밀번호를 입력해 주세요.'), findsOneWidget);
+
+    final inputs = find.byType(TextFormField);
+    await tester.enterText(inputs.first, 'invalid');
+    await tester.enterText(inputs.last, 'password');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('이메일 형식을 확인해 주세요.'), findsOneWidget);
+    expect(
+      find.byType(EditableText).evaluate().last.widget,
+      isA<EditableText>().having(
+        (field) => field.obscureText,
+        'obscureText',
+        true,
+      ),
+    );
+  });
+
+  testWidgets('Restores a demo session and clears it on logout', (
+    tester,
+  ) async {
+    Future<void> launchApp() async {
+      await tester.pumpWidget(const SafetyReportApp());
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
+    }
+
+    await launchApp();
+    final fields = find.byType(TextFormField);
+    final submit = find.widgetWithText(FilledButton, '로그인');
+    await tester.enterText(fields.first, 'worker@example.com');
+    await tester.enterText(fields.last, 'wrong');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('이메일 또는 비밀번호를 확인해 주세요.'), findsOneWidget);
+    expect(find.text('작업자 홈'), findsNothing);
+
+    await tester.enterText(fields.last, 'demo1234');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('작업자 홈'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await (await SharedPreferences.getInstance()).reload();
+    await launchApp();
+    expect(find.text('작업자 홈'), findsOneWidget);
+    expect(submit, findsNothing);
+
+    await tester.tap(find.widgetWithText(TextButton, '내 정보'));
+    await tester.pumpAndSettle();
+    expect(find.text('김현장'), findsOneWidget);
+    final logout = find.widgetWithText(FilledButton, '로그아웃');
+    await tester.ensureVisible(logout);
+    await tester.tap(logout);
+    await tester.pumpAndSettle();
+    expect(submit, findsOneWidget);
+    expect(Navigator.of(tester.element(submit)).canPop(), isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await (await SharedPreferences.getInstance()).reload();
+    await launchApp();
+    expect(submit, findsOneWidget);
+    expect(find.text('작업자 홈'), findsNothing);
   });
 }

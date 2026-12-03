@@ -9,21 +9,23 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.variant = AppButtonVariant.primary,
     this.isLoading = false,
+    this.style,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
   final bool isLoading;
+  final ButtonStyle? style;
 
   @override
   Widget build(BuildContext context) {
-    final style = ButtonStyle(
+    final buttonStyle = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
       ),
-    );
+    ).merge(style);
     final action = isLoading ? null : onPressed;
     final child = isLoading
         ? Row(
@@ -45,12 +47,12 @@ class AppButton extends StatelessWidget {
     return switch (variant) {
       AppButtonVariant.primary => FilledButton(
         onPressed: action,
-        style: style,
+        style: buttonStyle,
         child: child,
       ),
       AppButtonVariant.secondary => FilledButton.tonal(
         onPressed: action,
-        style: style,
+        style: buttonStyle,
         child: child,
       ),
     };
