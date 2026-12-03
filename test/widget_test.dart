@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('Shows the splash before opening login', (tester) async {
     await tester.pumpWidget(const SafetyReportApp());
     expect(find.bySemanticsLabel('세이프로그'), findsOneWidget);
@@ -59,5 +62,38 @@ void main() {
         true,
       ),
     );
+  });
+
+  testWidgets('Rejects invalid credentials and restores a saved demo session', (
+    tester,
+  ) async {
+    Future<void> launchApp() async {
+      await tester.pumpWidget(const SafetyReportApp());
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pumpAndSettle();
+    }
+
+    await launchApp();
+    final fields = find.byType(TextFormField);
+    final submit = find.widgetWithText(FilledButton, '로그인');
+    await tester.enterText(fields.first, 'worker@example.com');
+    await tester.enterText(fields.last, 'wrong');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('이메일 또는 비밀번호를 확인해 주세요.'), findsOneWidget);
+    expect(find.text('작업자 홈'), findsNothing);
+
+    await tester.enterText(fields.last, 'demo1234');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('작업자 홈'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await (await SharedPreferences.getInstance()).reload();
+    await launchApp();
+    expect(find.text('작업자 홈'), findsOneWidget);
+    expect(submit, findsNothing);
   });
 }

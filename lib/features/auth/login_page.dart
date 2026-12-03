@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
+import 'demo_auth.dart';
+import 'worker_home_placeholder.dart';
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -14,12 +17,40 @@ class _LoginPageState extends State<LoginPage> {
   static final _emailFormat = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   final _formKey = GlobalKey<FormState>();
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('로그인 연결을 준비 중입니다.')));
+    setState(() => _isSubmitting = true);
+    final error = await DemoAuth.signIn(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (error != null) {
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const WorkerHomePlaceholder()),
+    );
   }
 
   @override
@@ -65,6 +96,7 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 24),
                 AppTextField(
                   label: '이메일',
+                  controller: _emailController,
                   labelAbove: true,
                   compact: true,
                   hintText: '이메일을 입력하세요',
@@ -81,6 +113,7 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 16),
                 AppTextField(
                   label: '비밀번호',
+                  controller: _passwordController,
                   labelAbove: true,
                   compact: true,
                   hintText: '비밀번호를 입력하세요',
@@ -92,6 +125,7 @@ class _LoginPageState extends State<LoginPage> {
                 AppButton(
                   label: '로그인',
                   onPressed: _submit,
+                  isLoading: _isSubmitting,
                   style: const ButtonStyle(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     textStyle: WidgetStatePropertyAll(

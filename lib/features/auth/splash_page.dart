@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'demo_auth.dart';
 import 'login_page.dart';
+import 'worker_home_placeholder.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -17,10 +19,14 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
-    _transition = Timer(const Duration(milliseconds: 800), () {
+    _transition = Timer(const Duration(milliseconds: 800), () async {
+      final signedIn = await DemoAuth.restoreSession();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              signedIn ? const WorkerHomePlaceholder() : const LoginPage(),
+        ),
       );
     });
   }
