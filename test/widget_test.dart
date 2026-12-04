@@ -82,19 +82,31 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('이메일 또는 비밀번호를 확인해 주세요.'), findsOneWidget);
-    expect(find.text('작업자 홈'), findsNothing);
+    expect(find.text('안녕하세요, 현장님'), findsNothing);
 
     await tester.enterText(fields.last, 'demo1234');
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    expect(find.text('작업자 홈'), findsOneWidget);
+    expect(find.text('안녕하세요, 현장님'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await (await SharedPreferences.getInstance()).reload();
     await launchApp();
-    expect(find.text('작업자 홈'), findsOneWidget);
+    expect(find.text('안녕하세요, 현장님'), findsOneWidget);
     expect(submit, findsNothing);
+
+    expect(find.text('제보 처리 현황'), findsOneWidget);
+    expect(find.text('최근 제보'), findsOneWidget);
+    final create = find.widgetWithText(FilledButton, '+ 새 제보하기');
+    await tester.scrollUntilVisible(create, 160);
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(find.text('이상 상황 제보'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(TextButton, '내 정보'));
     await tester.pumpAndSettle();
@@ -110,6 +122,6 @@ void main() {
     await (await SharedPreferences.getInstance()).reload();
     await launchApp();
     expect(submit, findsOneWidget);
-    expect(find.text('작업자 홈'), findsNothing);
+    expect(find.text('안녕하세요, 현장님'), findsNothing);
   });
 }
