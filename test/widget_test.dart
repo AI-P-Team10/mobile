@@ -105,7 +105,17 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.text('이상 상황 제보'), findsOneWidget);
-    await tester.pageBack();
+    final checkDraft = find.widgetWithText(FilledButton, '작성 내용 확인');
+    await tester.ensureVisible(checkDraft);
+    await tester.tap(checkDraft);
+    await tester.pumpAndSettle();
+    expect(find.text('사진을 첨부해 주세요.'), findsOneWidget);
+    expect(find.text('위치를 입력해 주세요.'), findsOneWidget);
+    expect(find.text('상황 설명을 입력해 주세요.'), findsOneWidget);
+    final back = find.byTooltip('Back');
+    await tester.ensureVisible(back);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(TextButton, '내 정보'));
