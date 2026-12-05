@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
 import 'package:safety_report/features/auth/worker_shell.dart';
 import 'package:safety_report/features/reports/my_reports_page.dart';
+import 'package:safety_report/features/reports/report_list_entry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -159,6 +160,8 @@ void main() {
     }
 
     await tester.pumpWidget(const MaterialApp(home: WorkerShell()));
+    expect(find.text('0건'), findsNWidgets(3));
+    expect(find.text('아직 등록한 제보가 없어요.'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, '내 제보'));
     await tester.pumpAndSettle();
     expect(find.text('등록한 제보가 없어요'), findsOneWidget);
@@ -206,7 +209,15 @@ void main() {
     await tapButton('제보 제출');
     expect(find.text('제보가 접수됐어요'), findsOneWidget);
     expect(find.textContaining('임시 접수 번호 / R-'), findsOneWidget);
-    await tapButton('내 제보 확인');
+    await tapButton('홈으로');
+    expect(find.text('1건'), findsOneWidget);
+    expect(find.text('0건'), findsNWidgets(2));
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
+    expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);
+    expect(find.text('아직 등록한 제보가 없어요.'), findsNothing);
+
+    await tester.tap(find.widgetWithText(TextButton, '내 제보'));
+    await tester.pumpAndSettle();
     expect(find.text('등록한 제보가 없어요'), findsNothing);
     expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
     expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);

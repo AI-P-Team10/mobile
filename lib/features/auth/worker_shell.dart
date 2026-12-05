@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import '../reports/my_reports_page.dart';
 import '../reports/report_create_page.dart';
+import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
 import '../reports/submitted_report.dart';
 import '../worker_home/worker_home_page.dart';
@@ -38,24 +39,23 @@ class _WorkerShellState extends State<WorkerShell> {
 
   @override
   Widget build(BuildContext context) {
+    final entries = [
+      for (final report in _submittedReports)
+        ReportListEntry(
+          title: report.description.split('\n').first,
+          location: report.locationAndEquipment,
+          receivedAt: report.receivedAt,
+          status: ReportListStatus.unreviewed,
+        ),
+    ];
+
     return Scaffold(
       appBar: const WorkerAppBar(),
       body: SafeArea(
         child: switch (_selectedTab) {
           2 => const ProfilePage(),
-          1 => MyReportsPage(
-            entries: [
-              for (final report in _submittedReports)
-                ReportListEntry(
-                  title: report.description.split('\n').first,
-                  location: report.locationAndEquipment,
-                  receivedAt: report.receivedAt,
-                  status: ReportListStatus.unreviewed,
-                ),
-            ],
-            onCreateReport: _createReport,
-          ),
-          _ => WorkerHomePage(onCreateReport: _createReport),
+          1 => MyReportsPage(entries: entries, onCreateReport: _createReport),
+          _ => WorkerHomePage(entries: entries, onCreateReport: _createReport),
         },
       ),
       bottomNavigationBar: BottomAppBar(

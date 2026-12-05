@@ -1,0 +1,37 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+
+enum ReportListStatus {
+  unreviewed('미확인', Color(0xFF1B64DA), AppTheme.paleBlue),
+  inProgress('처리 중', Color(0xFFA65E17), Color(0xFFFFF4E6)),
+  completed('완료', Color(0xFF087E64), Color(0xFFE8F8F3));
+
+  const ReportListStatus(this.label, this.foreground, this.background);
+
+  final String label;
+  final Color foreground;
+  final Color background;
+}
+
+class ReportListEntry {
+  const ReportListEntry({
+    required this.title,
+    required this.location,
+    required this.receivedAt,
+    required this.status,
+  });
+
+  final String title;
+  final String location;
+  final DateTime receivedAt;
+  final ReportListStatus status;
+
+  String get locationAndTime {
+    final received = receivedAt.toLocal();
+    String twoDigits(int value) => value.toString().padLeft(2, '0');
+    final date = '${twoDigits(received.month)}.${twoDigits(received.day)}';
+    final time = '${twoDigits(received.hour)}:${twoDigits(received.minute)}';
+    return '$location · $date $time';
+  }
+}
