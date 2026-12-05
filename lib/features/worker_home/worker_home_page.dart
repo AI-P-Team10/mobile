@@ -4,9 +4,16 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_button.dart';
+import '../reports/report_list_entry.dart';
 
 class WorkerHomePage extends StatelessWidget {
-  const WorkerHomePage({super.key, required this.onCreateReport});
+  const WorkerHomePage({
+    super.key,
+    required this.entries,
+    required this.onCreateReport,
+  });
+
+  final List<ReportListEntry> entries;
 
   final VoidCallback onCreateReport;
 
@@ -18,6 +25,15 @@ class WorkerHomePage extends StatelessWidget {
       fontSize: 18,
       color: colors.onSurface,
     );
+    final counts = <ReportListStatus, int>{};
+    ReportListEntry? latest;
+    for (final entry in entries) {
+      counts.update(entry.status, (count) => count + 1, ifAbsent: () => 1);
+      if (latest == null || entry.receivedAt.isAfter(latest.receivedAt)) {
+        latest = entry;
+      }
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 27),
       children: [
@@ -43,34 +59,17 @@ class WorkerHomePage extends StatelessWidget {
         Text('제보 처리 현황', style: sectionStyle),
         const Divider(height: 12, color: Color(0xFFE5EAF1)),
         const SizedBox(height: 6),
-        const Row(
+        Row(
           children: [
-            Expanded(
-              child: _StatusCard(
-                '미확인',
-                2,
-                Color(0xFF1B64DA),
-                AppTheme.paleBlue,
-              ),
-            ),
-            Icon(Icons.chevron_right, size: 10, color: Color(0xFF647184)),
-            Expanded(
-              child: _StatusCard(
-                '처리중',
-                1,
-                Color(0xFFA65E17),
-                Color(0xFFFFF4E6),
-              ),
-            ),
-            Icon(Icons.chevron_right, size: 10, color: Color(0xFF647184)),
-            Expanded(
-              child: _StatusCard(
-                '처리완료',
-                1,
-                Color(0xFF087E64),
-                Color(0xFFE8F8F3),
-              ),
-            ),
+            for (final (index, status) in ReportListStatus.values.indexed) ...[
+              if (index > 0)
+                Icon(
+                  Icons.chevron_right,
+                  size: 10,
+                  color: colors.onSurfaceVariant,
+                ),
+              Expanded(child: _StatusCard(status, counts[status] ?? 0)),
+            ],
           ],
         ),
         const SizedBox(height: 30),
@@ -84,52 +83,63 @@ class WorkerHomePage extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFDFE5EE)),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: latest == null
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '아직 등록한 제보가 없어요.',
+                    style: AppTypography.regular.copyWith(
+                      fontSize: 13,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              : Row(
                   children: [
-                    Text(
-                      '배관 연결부 아래 액체 흔적',
-                      style: AppTypography.bold.copyWith(
-                        letterSpacing: 0,
-                        fontSize: 14,
-                        color: colors.onSurface,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            latest.title,
+                            style: AppTypography.bold.copyWith(
+                              letterSpacing: 0,
+                              fontSize: 14,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            latest.locationAndTime,
+                            style: AppTypography.regular.copyWith(
+                              letterSpacing: 0,
+                              color: colors.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'A동 / 펌프 P-02 · 11.30 10:20',
-                      style: AppTypography.regular.copyWith(
-                        letterSpacing: 0,
-                        color: colors.onSurfaceVariant,
-                        fontSize: 12,
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: latest.status.background,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        latest.status.label,
+                        style: AppTypography.bold.copyWith(
+                          color: latest.status.foreground,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.paleBlue,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '미확인',
-                  style: AppTypography.bold.copyWith(
-                    color: const Color(0xFF1B64DA),
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
         const SizedBox(height: 43),
         Container(
@@ -200,28 +210,30 @@ class WorkerHomePage extends StatelessWidget {
 }
 
 class _StatusCard extends StatelessWidget {
-  const _StatusCard(this.label, this.count, this.foreground, this.background);
+  const _StatusCard(this.status, this.count);
 
-  final String label;
+  final ReportListStatus status;
   final int count;
-  final Color foreground;
-  final Color background;
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTypography.bold.copyWith(color: foreground);
+    final style = AppTypography.bold.copyWith(color: status.foreground);
     return Container(
       constraints: const BoxConstraints(minHeight: 94),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: background,
+        color: status.background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFE5EAF1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: style.copyWith(fontSize: 16)),
+          Text(switch (status) {
+            ReportListStatus.unreviewed => status.label,
+            ReportListStatus.inProgress => '처리중',
+            ReportListStatus.completed => '처리완료',
+          }, style: style.copyWith(fontSize: 16)),
           Text('$count건', style: style.copyWith(fontSize: 27)),
         ],
       ),

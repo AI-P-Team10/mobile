@@ -12,9 +12,12 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
 import 'report_review_page.dart';
+import 'submitted_report.dart';
 
 class ReportCreatePage extends StatefulWidget {
-  const ReportCreatePage({super.key});
+  const ReportCreatePage({super.key, required this.onSubmitted});
+
+  final ValueChanged<SubmittedReport> onSubmitted;
 
   @override
   State<ReportCreatePage> createState() => _ReportCreatePageState();
@@ -79,6 +82,7 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
           location: _location.text.trim(),
           equipment: _equipment.text.trim(),
           description: _description.text.trim(),
+          onSubmitted: widget.onSubmitted,
         ),
       ),
     );
