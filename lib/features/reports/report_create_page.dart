@@ -1,9 +1,12 @@
 import 'dart:typed_data';
 
+import '../../core/theme/app_typography.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
@@ -71,7 +74,7 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     const blue = Color(0xFF1B64DA);
-    const paleBlue = Color(0xFFEDF4FF);
+    const paleBlue = AppTheme.paleBlue;
     final photo = _photo;
     return Scaffold(
       appBar: AppBar(
@@ -89,7 +92,14 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Center(
-              child: Text('작업자', style: theme.textTheme.bodyMedium),
+              child: Text(
+                '작업자',
+                style: AppTypography.regular.copyWith(
+                  fontSize: 13,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  letterSpacing: 0,
+                ),
+              ),
             ),
           ),
         ],
@@ -116,9 +126,23 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
                     ),
                   ),
                 ),
-                Text('이상 상황 제보', style: theme.textTheme.headlineMedium),
+                Text(
+                  '이상 상황 제보',
+                  style: AppTypography.bold.copyWith(
+                    fontSize: 27,
+                    height: 1,
+                    letterSpacing: 0,
+                  ),
+                ),
                 const SizedBox(height: 9),
-                Text('사진과 상황을 함께 알려주세요.', style: theme.textTheme.bodyMedium),
+                Text(
+                  '사진과 상황을 함께 알려주세요.',
+                  style: AppTypography.regular.copyWith(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -127,17 +151,16 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
                     child: ColoredBox(
                       color: paleBlue,
                       child: photo == null
-                          ? const Column(
+                          ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.image_outlined, color: blue),
                                 SizedBox(height: 8),
                                 Text(
                                   '사진 촬영 또는 파일 선택',
-                                  style: TextStyle(
+                                  style: AppTypography.bold.copyWith(
                                     color: blue,
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ],

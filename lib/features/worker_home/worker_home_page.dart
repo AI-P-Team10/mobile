@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../reports/report_create_page.dart';
 
@@ -10,16 +12,30 @@ class WorkerHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final sectionStyle = theme.textTheme.titleMedium?.copyWith(
+    final sectionStyle = AppTypography.bold.copyWith(
+      letterSpacing: 0,
       fontSize: 18,
-      fontWeight: FontWeight.w700,
     );
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 27),
       children: [
-        Text('안녕하세요, 현장님', style: theme.textTheme.headlineMedium),
+        Text(
+          '안녕하세요, 현장님',
+          style: AppTypography.bold.copyWith(
+            fontSize: 27,
+            height: 1,
+            letterSpacing: 0,
+          ),
+        ),
         const SizedBox(height: 14),
-        Text('현장의 이상 상황을 사진으로 제보하세요.', style: theme.textTheme.bodyMedium),
+        Text(
+          '현장의 이상 상황을 사진으로 제보하세요.',
+          style: AppTypography.regular.copyWith(
+            fontSize: 13,
+            color: theme.colorScheme.onSurfaceVariant,
+            letterSpacing: 0,
+          ),
+        ),
         const SizedBox(height: 20),
         Text('제보 처리 현황', style: sectionStyle),
         const Divider(height: 12, color: Color(0xFFE5EAF1)),
@@ -31,7 +47,7 @@ class WorkerHomePage extends StatelessWidget {
                 '미확인',
                 2,
                 Color(0xFF1B64DA),
-                Color(0xFFEDF4FF),
+                AppTheme.paleBlue,
               ),
             ),
             Icon(Icons.chevron_right, size: 10, color: Color(0xFF647184)),
@@ -73,14 +89,19 @@ class WorkerHomePage extends StatelessWidget {
                   children: [
                     Text(
                       '배관 연결부 아래 액체 흔적',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: AppTypography.bold.copyWith(
+                        letterSpacing: 0,
+                        fontSize: 14,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       'A동 / 펌프 P-02 · 11.30 10:20',
-                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                      style: AppTypography.regular.copyWith(
+                        letterSpacing: 0,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -92,15 +113,14 @@ class WorkerHomePage extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEDF4FF),
+                  color: AppTheme.paleBlue,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child: Text(
                   '미확인',
-                  style: TextStyle(
-                    color: Color(0xFF1B64DA),
+                  style: AppTypography.bold.copyWith(
+                    color: const Color(0xFF1B64DA),
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -111,7 +131,7 @@ class WorkerHomePage extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: const Color(0xFFEDF4FF),
+            color: AppTheme.paleBlue,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
@@ -125,18 +145,18 @@ class WorkerHomePage extends StatelessWidget {
                       children: [
                         Text(
                           '현장의 이상 상황을\n제보해 주세요',
-                          style: theme.textTheme.titleLarge?.copyWith(
+                          style: AppTypography.bold.copyWith(
                             fontSize: 23,
-                            fontWeight: FontWeight.w700,
+
                             height: 1.5,
                             letterSpacing: -0.46,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
+                        Text(
                           '사진과 상황 설명을 보내면\n관리자가 제보 내용을 확인해요.',
-                          style: TextStyle(
-                            color: Color(0xFF8B95A1),
+                          style: AppTypography.regular.copyWith(
+                            color: const Color(0xFF8B95A1),
                             fontSize: 12,
                             height: 1.5,
                           ),
@@ -187,7 +207,7 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(color: foreground, fontWeight: FontWeight.w700);
+    final style = AppTypography.bold.copyWith(color: foreground);
     return Container(
       constraints: const BoxConstraints(minHeight: 94),
       padding: const EdgeInsets.all(12),

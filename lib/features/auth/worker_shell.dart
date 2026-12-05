@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_typography.dart';
 import '../worker_home/worker_home_page.dart';
 import 'profile_page.dart';
 
@@ -35,9 +36,9 @@ class _WorkerShellState extends State<WorkerShell> {
                   const SizedBox(width: 4),
                   const Text(
                     '세이프로그',
-                    style: TextStyle(
-                      color: Color(0xFF03236D),
-                      fontWeight: FontWeight.w700,
+                    style: AppTypography.bold.copyWith(
+                      color: const Color(0xFF03236D),
+
                       fontSize: 16,
                     ),
                   ),
@@ -52,7 +53,14 @@ class _WorkerShellState extends State<WorkerShell> {
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Center(
-              child: Text('작업자', style: Theme.of(context).textTheme.bodyMedium),
+              child: Text(
+                '작업자',
+                style: AppTypography.regular.copyWith(
+                  fontSize: 13,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  letterSpacing: 0,
+                ),
+              ),
             ),
           ),
         ],
