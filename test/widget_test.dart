@@ -159,6 +159,16 @@ void main() {
     }
 
     await tester.pumpWidget(const MaterialApp(home: WorkerShell()));
+    await tester.tap(find.widgetWithText(TextButton, '내 제보'));
+    await tester.pumpAndSettle();
+    expect(find.text('등록한 제보가 없어요'), findsOneWidget);
+    await tapButton('첫 제보 사진 촬영하기');
+    expect(find.text('이상 상황 제보'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('등록한 제보가 없어요'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '홈'));
+    await tester.pumpAndSettle();
     final create = find.widgetWithText(FilledButton, '+ 새 제보하기');
     await tester.scrollUntilVisible(create, 160);
     await tapButton('+ 새 제보하기');
@@ -197,16 +207,17 @@ void main() {
     expect(find.text('제보가 접수됐어요'), findsOneWidget);
     expect(find.textContaining('임시 접수 번호 / R-'), findsOneWidget);
     await tapButton('내 제보 확인');
-    expect(find.text('등록한 제보가 없어요'), findsOneWidget);
+    expect(find.text('등록한 제보가 없어요'), findsNothing);
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
+    expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);
     expect(find.text('내용 확인 후 제출'), findsNothing);
     expect(find.text('이상 상황 제보'), findsNothing);
-    await tapButton('첫 제보 사진 촬영하기');
-    expect(find.text('이상 상황 제보'), findsOneWidget);
-    expect(find.text('촬영하기'), findsOneWidget);
-    expect(find.text('사진 선택'), findsOneWidget);
-    await tester.tap(find.byTooltip('Back'));
+
+    await tester.tap(find.widgetWithText(TextButton, '홈'));
     await tester.pumpAndSettle();
-    expect(find.text('등록한 제보가 없어요'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '내 제보'));
+    await tester.pumpAndSettle();
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
   });
 
   testWidgets('Filters report cards by processing status', (tester) async {

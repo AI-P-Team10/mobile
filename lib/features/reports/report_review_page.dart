@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import 'submitted_report.dart';
 
 enum ReportDestination { home, myReports }
 
@@ -17,12 +18,14 @@ class ReportReviewPage extends StatefulWidget {
     required this.location,
     required this.equipment,
     required this.description,
+    required this.onSubmitted,
   });
 
   final Uint8List photo;
   final String location;
   final String equipment;
   final String description;
+  final ValueChanged<SubmittedReport> onSubmitted;
 
   @override
   State<ReportReviewPage> createState() => _ReportReviewPageState();
@@ -33,9 +36,17 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
 
   void _submit() {
     if (_demoNumber != null) return;
-    setState(() {
-      _demoNumber = 'R-${DateTime.now().microsecondsSinceEpoch}';
-    });
+    final receivedAt = DateTime.now();
+    final report = SubmittedReport(
+      number: 'R-${receivedAt.microsecondsSinceEpoch}',
+      receivedAt: receivedAt,
+      photo: widget.photo,
+      location: widget.location,
+      equipment: widget.equipment,
+      description: widget.description,
+    );
+    setState(() => _demoNumber = report.number);
+    widget.onSubmitted(report);
   }
 
   void _finish(ReportDestination destination) {
@@ -146,7 +157,7 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                   const SizedBox(height: 10),
                   const _ReportCard(
                     title: '제보 및 처리 이력',
-                    detail: '서버 연동 후 내 제보에서 진행 상태를 확인할 수 있어요.',
+                    detail: '내 제보에서 이번에 접수한 데모 제보를 확인할 수 있어요.',
                     highlighted: true,
                   ),
                   const SizedBox(height: 14),

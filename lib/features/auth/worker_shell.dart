@@ -4,6 +4,7 @@ import '../../core/widgets/worker_app_bar.dart';
 import '../reports/my_reports_page.dart';
 import '../reports/report_create_page.dart';
 import '../reports/report_review_page.dart';
+import '../reports/submitted_report.dart';
 import '../worker_home/worker_home_page.dart';
 import 'profile_page.dart';
 
@@ -16,10 +17,18 @@ class WorkerShell extends StatefulWidget {
 
 class _WorkerShellState extends State<WorkerShell> {
   var _selectedTab = 0;
+  final _submittedReports = <SubmittedReport>[];
+
+  void _recordSubmission(SubmittedReport report) {
+    if (!mounted) return;
+    setState(() => _submittedReports.insert(0, report));
+  }
 
   Future<void> _createReport() async {
     final destination = await Navigator.of(context).push<ReportDestination>(
-      MaterialPageRoute(builder: (_) => const ReportCreatePage()),
+      MaterialPageRoute(
+        builder: (_) => ReportCreatePage(onSubmitted: _recordSubmission),
+      ),
     );
     if (!mounted || destination == null) return;
     setState(
@@ -34,7 +43,18 @@ class _WorkerShellState extends State<WorkerShell> {
       body: SafeArea(
         child: switch (_selectedTab) {
           2 => const ProfilePage(),
-          1 => MyReportsPage(entries: const [], onCreateReport: _createReport),
+          1 => MyReportsPage(
+            entries: [
+              for (final report in _submittedReports)
+                ReportListEntry(
+                  title: report.description.split('\n').first,
+                  location: report.locationAndEquipment,
+                  receivedAt: report.receivedAt,
+                  status: ReportListStatus.unreviewed,
+                ),
+            ],
+            onCreateReport: _createReport,
+          ),
           _ => WorkerHomePage(onCreateReport: _createReport),
         },
       ),
