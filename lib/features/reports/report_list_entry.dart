@@ -21,6 +21,7 @@ class ReportListEntry {
     required this.location,
     required this.receivedAt,
     required this.status,
+    this.hasPendingRequest = false,
   });
 
   final String number;
@@ -28,6 +29,7 @@ class ReportListEntry {
   final String location;
   final DateTime receivedAt;
   final ReportListStatus status;
+  final bool hasPendingRequest;
 
   String get locationAndTime {
     final timestamp = formatReportTimestamp(receivedAt);

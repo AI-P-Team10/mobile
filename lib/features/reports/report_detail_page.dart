@@ -1,24 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_button.dart';
 import '../../core/widgets/worker_app_bar.dart';
+import 'report_back_button.dart';
+import 'report_follow_up_page.dart';
+import 'report_follow_up_request.dart';
 import 'report_list_entry.dart';
 import 'submitted_report.dart';
 
-class ReportDetailPage extends StatelessWidget {
+class ReportDetailPage extends StatefulWidget {
   const ReportDetailPage({
     super.key,
     required this.report,
     required this.status,
+    this.pendingRequest,
+    this.followUpResponse,
+    required this.onFollowUpSubmitted,
   });
 
   final SubmittedReport report;
   final ReportListStatus status;
+  final ReportFollowUpRequest? pendingRequest;
+  final ReportFollowUpResponse? followUpResponse;
+  final ValueChanged<ReportFollowUpResponse> onFollowUpSubmitted;
+
+  @override
+  State<ReportDetailPage> createState() => _ReportDetailPageState();
+}
+
+class _ReportDetailPageState extends State<ReportDetailPage> {
+  late ReportFollowUpResponse? _response = widget.followUpResponse;
+
+  Future<void> _openFollowUp(ReportFollowUpRequest request) async {
+    final response = await Navigator.of(context).push<ReportFollowUpResponse>(
+      MaterialPageRoute(builder: (_) => ReportFollowUpPage(request: request)),
+    );
+    if (!mounted || response == null) return;
+    setState(() => _response = response);
+    widget.onFollowUpSubmitted(response);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final report = widget.report;
+    final request = widget.pendingRequest;
     final timestamp = formatReportTimestamp(report.receivedAt);
     final secondary = AppTypography.regular.copyWith(
       color: colors.onSurfaceVariant,
@@ -32,20 +61,9 @@ class ReportDetailPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            Align(
+            const Align(
               alignment: Alignment.centerLeft,
-              child: IconButton(
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.only(left: 3),
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: SvgPicture.asset(
-                  'assets/images/report_back.svg',
-                  width: 7,
-                  height: 12,
-                  fit: BoxFit.fill,
-                ),
-              ),
+              child: ReportBackButton(),
             ),
             Text(
               '제보 상세',
@@ -69,11 +87,50 @@ class ReportDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${report.locationAndEquipment} · ${status.label}',
+              '${report.locationAndEquipment} · ${widget.status.label}',
               style: secondary,
             ),
             const SizedBox(height: 20),
-            _ReceiptTimeline(time: timestamp.time),
+            if (request != null && _response == null) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.paleBlue,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '추가 정보 요청',
+                      style: AppTypography.bold.copyWith(
+                        fontSize: 16,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      request.message,
+                      style: secondary.copyWith(fontSize: 13),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: AppButton(
+                        label: '추가 정보 보내기',
+                        onPressed: () => _openFollowUp(request),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            _ReceiptTimeline(
+              receiptTime: timestamp.time,
+              request: request,
+              response: _response,
+            ),
           ],
         ),
       ),
@@ -82,9 +139,15 @@ class ReportDetailPage extends StatelessWidget {
 }
 
 class _ReceiptTimeline extends StatelessWidget {
-  const _ReceiptTimeline({required this.time});
+  const _ReceiptTimeline({
+    required this.receiptTime,
+    required this.request,
+    required this.response,
+  });
 
-  final String time;
+  final String receiptTime;
+  final ReportFollowUpRequest? request;
+  final ReportFollowUpResponse? response;
 
   @override
   Widget build(BuildContext context) {
@@ -108,53 +171,94 @@ class _ReceiptTimeline extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Row(
+          _TimelineEvent(
+            timestamp: receiptTime,
+            title: '제보 보고서 제출',
+            description: '원본 사진 1장과 상황 설명을 보냈어요.',
+          ),
+          if (request case final pending?) ...[
+            const SizedBox(height: 16),
+            _TimelineEvent(
+              timestamp: formatReportTimestamp(pending.requestedAt).time,
+              title: '관리자 추가 정보 요청',
+              description: '관리자가 사진이나 추가 설명을 요청했어요.',
+            ),
+          ],
+          if (response case final submitted?) ...[
+            const SizedBox(height: 16),
+            _TimelineEvent(
+              timestamp: formatReportTimestamp(submitted.submittedAt).time,
+              title: '추가 정보 제출',
+              description: [
+                if (submitted.photo != null) '추가 사진 1장',
+                if (submitted.description.isNotEmpty) submitted.description,
+              ].join('\n'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineEvent extends StatelessWidget {
+  const _TimelineEvent({
+    required this.timestamp,
+    required this.title,
+    required this.description,
+  });
+
+  final String timestamp;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: SvgPicture.asset(
+            'assets/images/report_timeline_dot.svg',
+            width: 12,
+            height: 12,
+            excludeFromSemantics: true,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          timestamp,
+          style: AppTypography.bold.copyWith(
+            color: ReportListStatus.unreviewed.foreground,
+            fontSize: 13,
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 5),
-                child: SvgPicture.asset(
-                  'assets/images/report_timeline_dot.svg',
-                  width: 12,
-                  height: 12,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              const SizedBox(width: 10),
               Text(
-                time,
+                title,
                 style: AppTypography.bold.copyWith(
-                  color: ReportListStatus.unreviewed.foreground,
-                  fontSize: 13,
+                  color: colors.onSurface,
+                  fontSize: 15,
                 ),
               ),
-              const SizedBox(width: 24),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '제보 보고서 제출',
-                      style: AppTypography.bold.copyWith(
-                        color: colors.onSurface,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      '원본 사진 1장과 상황 설명을 보냈어요.',
-                      style: AppTypography.regular.copyWith(
-                        color: colors.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 5),
+              Text(
+                description,
+                style: AppTypography.regular.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 12,
                 ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
