@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_typography.dart';
+
 enum AppButtonVariant { primary, secondary }
 
 class AppButton extends StatelessWidget {
@@ -10,6 +12,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.isLoading = false,
     this.style,
+    this.textStyle,
   });
 
   final String label;
@@ -17,10 +20,14 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final bool isLoading;
   final ButtonStyle? style;
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
     final buttonStyle = ButtonStyle(
+      textStyle: WidgetStatePropertyAll(
+        textStyle ?? AppTypography.bold.copyWith(fontSize: 14),
+      ),
       minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),

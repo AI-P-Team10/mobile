@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
+import 'package:safety_report/features/auth/worker_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -82,19 +86,41 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('이메일 또는 비밀번호를 확인해 주세요.'), findsOneWidget);
-    expect(find.text('작업자 홈'), findsNothing);
+    expect(find.text('안녕하세요, 현장님'), findsNothing);
 
     await tester.enterText(fields.last, 'demo1234');
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    expect(find.text('작업자 홈'), findsOneWidget);
+    expect(find.text('안녕하세요, 현장님'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await (await SharedPreferences.getInstance()).reload();
     await launchApp();
-    expect(find.text('작업자 홈'), findsOneWidget);
+    expect(find.text('안녕하세요, 현장님'), findsOneWidget);
     expect(submit, findsNothing);
+
+    expect(find.text('제보 처리 현황'), findsOneWidget);
+    expect(find.text('최근 제보'), findsOneWidget);
+    final create = find.widgetWithText(FilledButton, '+ 새 제보하기');
+    await tester.scrollUntilVisible(create, 160);
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(find.text('이상 상황 제보'), findsOneWidget);
+    final checkDraft = find.widgetWithText(FilledButton, '작성 내용 확인');
+    await tester.ensureVisible(checkDraft);
+    await tester.tap(checkDraft);
+    await tester.pumpAndSettle();
+    expect(find.text('사진을 첨부해 주세요.'), findsOneWidget);
+    expect(find.text('위치를 입력해 주세요.'), findsOneWidget);
+    expect(find.text('상황 설명을 입력해 주세요.'), findsOneWidget);
+    final back = find.byTooltip('Back');
+    await tester.ensureVisible(back);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(TextButton, '내 정보'));
     await tester.pumpAndSettle();
@@ -110,6 +136,68 @@ void main() {
     await (await SharedPreferences.getInstance()).reload();
     await launchApp();
     expect(submit, findsOneWidget);
-    expect(find.text('작업자 홈'), findsNothing);
+    expect(find.text('안녕하세요, 현장님'), findsNothing);
+  });
+
+  testWidgets('Reviews, edits and submits a demo report', (tester) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const picker = MethodChannel('plugins.flutter.io/image_picker');
+    messenger.setMockMethodCallHandler(picker, (call) async {
+      expect(call.method, 'pickImage');
+      return File('assets/images/safelog_monogram.png').absolute.path;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
+
+    Future<void> tapButton(String label) async {
+      final button = find.widgetWithText(FilledButton, label);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(const MaterialApp(home: WorkerShell()));
+    final create = find.widgetWithText(FilledButton, '+ 새 제보하기');
+    await tester.scrollUntilVisible(create, 160);
+    await tapButton('+ 새 제보하기');
+
+    await tester.runAsync(() async {
+      final selectPhoto = find.widgetWithText(FilledButton, '사진 선택');
+      await tester.ensureVisible(selectPhoto);
+      await tester.tap(selectPhoto);
+      await tester.pump();
+      final preview = find.bySemanticsLabel('첨부 사진');
+      for (
+        var attempt = 0;
+        attempt < 30 && preview.evaluate().isEmpty;
+        attempt++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await tester.pump();
+      }
+      expect(preview, findsOneWidget);
+    });
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'A동');
+    await tester.enterText(fields.at(1), '펌프 P-02');
+    await tester.enterText(fields.at(2), '바닥에 액체가 고여 있어요.');
+    await tapButton('작성 내용 확인');
+    expect(find.text('A동 / 펌프 P-02'), findsOneWidget);
+    expect(find.bySemanticsLabel('첨부 사진 1장'), findsOneWidget);
+
+    await tapButton('내용 수정');
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
+    expect(find.bySemanticsLabel('첨부 사진'), findsOneWidget);
+    await tapButton('작성 내용 확인');
+    await tapButton('제보 제출');
+    expect(find.text('제보가 접수됐어요'), findsOneWidget);
+    expect(find.textContaining('임시 접수 번호 / R-'), findsOneWidget);
+    await tapButton('내 제보 확인');
+    expect(find.text('내 제보 화면을 준비 중입니다.'), findsOneWidget);
+    expect(find.text('내용 확인 후 제출'), findsNothing);
+    expect(find.text('이상 상황 제보'), findsNothing);
   });
 }

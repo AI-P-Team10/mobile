@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
@@ -9,7 +10,7 @@ class StartPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
 
     return Scaffold(
       body: SafeArea(
@@ -21,13 +22,21 @@ class StartPage extends StatelessWidget {
               children: [
                 Text(
                   '현장 안전 제보',
-                  style: textTheme.headlineMedium,
+                  style: AppTypography.bold.copyWith(
+                    fontSize: 27,
+                    height: 1,
+                    letterSpacing: 0,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   '현장의 이상 상황을 사진으로 제보하세요.',
-                  style: textTheme.bodyMedium,
+                  style: AppTypography.regular.copyWith(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 if (kDebugMode) ...[

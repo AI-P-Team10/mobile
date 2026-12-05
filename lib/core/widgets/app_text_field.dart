@@ -6,6 +6,7 @@ class AppTextField extends StatelessWidget {
     required this.label,
     this.hintText,
     this.labelAbove = false,
+    this.labelStyle,
     this.compact = false,
     this.controller,
     this.validator,
@@ -16,6 +17,7 @@ class AppTextField extends StatelessWidget {
   final String label;
   final String? hintText;
   final bool labelAbove;
+  final TextStyle? labelStyle;
   final bool compact;
   final TextEditingController? controller;
   final FormFieldValidator<String>? validator;
@@ -61,7 +63,10 @@ class AppTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        Text(
+          label,
+          style: labelStyle ?? Theme.of(context).textTheme.labelLarge,
+        ),
         const SizedBox(height: 6),
         Semantics(textField: true, label: label, child: field),
       ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import 'demo_auth.dart';
 import 'login_page.dart';
@@ -38,26 +40,35 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accountDetailStyle = theme.textTheme.bodyMedium?.copyWith(
+    final accountDetailStyle = AppTypography.regular.copyWith(
+      letterSpacing: 0,
+      color: theme.colorScheme.onSurfaceVariant,
       fontSize: 12,
     );
     final contactStyle = theme.textTheme.bodyMedium?.copyWith(
       color: const Color(0xFF333D4B),
     );
-    const buttonLabelStyle = WidgetStatePropertyAll(
-      TextStyle(
-        fontFamily: 'Noto Sans KR',
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-      ),
-    );
     const borderColor = Color(0xFFE6EAF0);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('내 정보', style: theme.textTheme.headlineMedium),
+        Text(
+          '내 정보',
+          style: AppTypography.bold.copyWith(
+            fontSize: 27,
+            height: 1,
+            letterSpacing: 0,
+          ),
+        ),
         const SizedBox(height: 8),
-        Text('계정 정보를 확인하세요.', style: theme.textTheme.bodyMedium),
+        Text(
+          '계정 정보를 확인하세요.',
+          style: AppTypography.regular.copyWith(
+            fontSize: 13,
+            color: theme.colorScheme.onSurfaceVariant,
+            letterSpacing: 0,
+          ),
+        ),
         const SizedBox(height: 20),
         Container(
           constraints: const BoxConstraints(minHeight: 98),
@@ -72,10 +83,10 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               Text(
                 '김현장',
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: AppTypography.bold.copyWith(
+                  letterSpacing: 0,
                   color: theme.colorScheme.onSurface,
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
@@ -85,7 +96,14 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 16),
-        Text('연락처', style: contactStyle?.copyWith(fontWeight: FontWeight.w700)),
+        Text(
+          '연락처',
+          style: AppTypography.bold.copyWith(
+            fontSize: 13,
+            color: const Color(0xFF333D4B),
+            letterSpacing: 0,
+          ),
+        ),
         const SizedBox(height: 6),
         Container(
           alignment: Alignment.centerLeft,
@@ -99,11 +117,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Text('010-0000-0000', style: contactStyle),
         ),
         const SizedBox(height: 72),
-        const AppButton(
-          label: '변경사항 저장',
-          onPressed: null,
-          style: ButtonStyle(textStyle: buttonLabelStyle),
-        ),
+        const AppButton(label: '변경사항 저장', onPressed: null),
         const SizedBox(height: 12),
         AppButton(
           label: '로그아웃',
@@ -111,8 +125,7 @@ class _ProfilePageState extends State<ProfilePage> {
           variant: AppButtonVariant.secondary,
           isLoading: _isSigningOut,
           style: const ButtonStyle(
-            textStyle: buttonLabelStyle,
-            backgroundColor: WidgetStatePropertyAll(Color(0xFFEDF4FF)),
+            backgroundColor: WidgetStatePropertyAll(AppTheme.paleBlue),
             foregroundColor: WidgetStatePropertyAll(Color(0xFF1B64DA)),
           ),
         ),

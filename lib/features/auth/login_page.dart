@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/worker_app_bar.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
@@ -56,31 +58,9 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: Colors.white,
-        centerTitle: false,
-        titleSpacing: 20,
-        title: Image.asset(
-          'assets/images/safelog_wordmark.png',
-          width: 120,
-          semanticLabel: '세이프로그',
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: Text(
-                '작업자',
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const WorkerAppBar(),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -90,9 +70,23 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('로그인', style: theme.textTheme.headlineMedium),
+                Text(
+                  '로그인',
+                  style: AppTypography.bold.copyWith(
+                    fontSize: 27,
+                    height: 1,
+                    letterSpacing: 0,
+                  ),
+                ),
                 const SizedBox(height: 6),
-                Text('부여받은 계정으로 로그인하세요.', style: theme.textTheme.bodyMedium),
+                Text(
+                  '부여받은 계정으로 로그인하세요.',
+                  style: AppTypography.regular.copyWith(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 AppTextField(
                   label: '이메일',
@@ -128,13 +122,6 @@ class _LoginPageState extends State<LoginPage> {
                   isLoading: _isSubmitting,
                   style: const ButtonStyle(
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: WidgetStatePropertyAll(
-                      TextStyle(
-                        fontFamily: 'Noto Sans KR',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -154,14 +141,19 @@ class _LoginPageState extends State<LoginPage> {
                         children: [
                           Text(
                             '권한 안내',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                            style: AppTypography.bold.copyWith(
+                              letterSpacing: 0,
+                              fontSize: 14,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '계정과 비밀번호는 담당자에게 문의하세요.',
-                            style: theme.textTheme.bodyMedium,
+                            style: AppTypography.regular.copyWith(
+                              fontSize: 13,
+                              color: theme.colorScheme.onSurfaceVariant,
+                              letterSpacing: 0,
+                            ),
                           ),
                         ],
                       ),
@@ -171,7 +163,11 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 16),
                 Text(
                   '로그인에 문제가 있나요? 관리자에게 문의',
-                  style: theme.textTheme.bodyMedium,
+                  style: AppTypography.regular.copyWith(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0,
+                  ),
                 ),
               ],
             ),

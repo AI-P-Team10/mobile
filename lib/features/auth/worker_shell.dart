@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/worker_app_bar.dart';
+import '../reports/report_create_page.dart';
+import '../reports/report_review_page.dart';
+import '../worker_home/worker_home_page.dart';
 import 'profile_page.dart';
 
 class WorkerShell extends StatefulWidget {
@@ -12,32 +16,25 @@ class WorkerShell extends StatefulWidget {
 class _WorkerShellState extends State<WorkerShell> {
   var _selectedTab = 0;
 
+  Future<void> _createReport() async {
+    final destination = await Navigator.of(context).push<ReportDestination>(
+      MaterialPageRoute(builder: (_) => const ReportCreatePage()),
+    );
+    if (!mounted || destination == null) return;
+    setState(
+      () => _selectedTab = destination == ReportDestination.myReports ? 1 : 0,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        backgroundColor: Colors.white,
-        title: Image.asset(
-          'assets/images/safelog_wordmark.png',
-          width: 120,
-          semanticLabel: '세이프로그',
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: Text('작업자', style: Theme.of(context).textTheme.bodyMedium),
-            ),
-          ),
-        ],
-      ),
+      appBar: const WorkerAppBar(),
       body: SafeArea(
         child: switch (_selectedTab) {
           2 => const ProfilePage(),
           1 => const Center(child: Text('내 제보 화면을 준비 중입니다.')),
-          _ => const Center(child: Text('작업자 홈')),
+          _ => WorkerHomePage(onCreateReport: _createReport),
         },
       ),
       bottomNavigationBar: BottomAppBar(
