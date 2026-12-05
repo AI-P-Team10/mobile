@@ -13,10 +13,12 @@ class MyReportsPage extends StatefulWidget {
     super.key,
     required this.entries,
     required this.onCreateReport,
+    required this.onOpenReport,
   });
 
   final List<ReportListEntry> entries;
   final VoidCallback onCreateReport;
+  final ValueChanged<ReportListEntry> onOpenReport;
 
   @override
   State<MyReportsPage> createState() => _MyReportsPageState();
@@ -154,7 +156,10 @@ class _MyReportsPageState extends State<MyReportsPage> {
               ),
             ),
           for (final entry in results) ...[
-            _ReportListCard(entry: entry),
+            _ReportListCard(
+              entry: entry,
+              onTap: () => widget.onOpenReport(entry),
+            ),
             const SizedBox(height: 13),
           ],
         ],
@@ -164,67 +169,82 @@ class _MyReportsPageState extends State<MyReportsPage> {
 }
 
 class _ReportListCard extends StatelessWidget {
-  const _ReportListCard({required this.entry});
+  const _ReportListCard({required this.entry, required this.onTap});
 
   final ReportListEntry entry;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 91),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5EAF1)),
+        side: const BorderSide(color: Color(0xFFE5EAF1)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            entry.title,
-            style: AppTypography.bold.copyWith(
-              fontSize: 14,
-              color: colors.onSurface,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 91),
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  entry.title,
+                  style: AppTypography.bold.copyWith(
+                    fontSize: 14,
+                    color: colors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          entry.locationAndTime,
+                          style: AppTypography.regular.copyWith(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 74,
+                        minHeight: 32,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: entry.status.background,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        entry.status.label,
+                        style: AppTypography.bold.copyWith(
+                          fontSize: 12,
+                          color: entry.status.foreground,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 5),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    entry.locationAndTime,
-                    style: AppTypography.regular.copyWith(
-                      fontSize: 12,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                constraints: const BoxConstraints(minWidth: 74, minHeight: 32),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: entry.status.background,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  entry.status.label,
-                  style: AppTypography.bold.copyWith(
-                    fontSize: 12,
-                    color: entry.status.foreground,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

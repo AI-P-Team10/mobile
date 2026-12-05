@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
 import 'package:safety_report/features/auth/worker_shell.dart';
 import 'package:safety_report/features/reports/my_reports_page.dart';
+import 'package:safety_report/features/reports/report_detail_page.dart';
 import 'package:safety_report/features/reports/report_list_entry.dart';
+import 'package:safety_report/features/reports/submitted_report.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -159,6 +161,26 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> selectPhoto() async {
+      await tester.runAsync(() async {
+        final selectPhoto = find.widgetWithText(FilledButton, '사진 선택');
+        await tester.ensureVisible(selectPhoto);
+        await tester.tap(selectPhoto);
+        await tester.pump();
+        final preview = find.bySemanticsLabel('첨부 사진');
+        for (
+          var attempt = 0;
+          attempt < 30 && preview.evaluate().isEmpty;
+          attempt++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+          await tester.pump();
+        }
+        expect(preview, findsOneWidget);
+      });
+      await tester.pumpAndSettle();
+    }
+
     await tester.pumpWidget(const MaterialApp(home: WorkerShell()));
     expect(find.text('0건'), findsNWidgets(3));
     expect(find.text('아직 등록한 제보가 없어요.'), findsOneWidget);
@@ -176,23 +198,7 @@ void main() {
     await tester.scrollUntilVisible(create, 160);
     await tapButton('+ 새 제보하기');
 
-    await tester.runAsync(() async {
-      final selectPhoto = find.widgetWithText(FilledButton, '사진 선택');
-      await tester.ensureVisible(selectPhoto);
-      await tester.tap(selectPhoto);
-      await tester.pump();
-      final preview = find.bySemanticsLabel('첨부 사진');
-      for (
-        var attempt = 0;
-        attempt < 30 && preview.evaluate().isEmpty;
-        attempt++
-      ) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        await tester.pump();
-      }
-      expect(preview, findsOneWidget);
-    });
-    await tester.pumpAndSettle();
+    await selectPhoto();
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'A동');
@@ -216,6 +222,30 @@ void main() {
     expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);
     expect(find.text('아직 등록한 제보가 없어요.'), findsNothing);
 
+    await tester.tap(find.text('바닥에 액체가 고여 있어요.'));
+    await tester.pumpAndSettle();
+    expect(find.text('제보 상세'), findsOneWidget);
+    expect(find.text('A동 / 펌프 P-02 · 미확인'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('제보 상세'), findsNothing);
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
+
+    await tapButton('+ 새 제보하기');
+    await selectPhoto();
+    await tester.enterText(fields.at(0), 'B동');
+    await tester.enterText(fields.at(2), '통로에 자재가 놓여 있어요.');
+    await tapButton('작성 내용 확인');
+    await tapButton('제보 제출');
+    await tapButton('홈으로');
+    expect(find.text('2건'), findsOneWidget);
+    await tester.tap(find.text('통로에 자재가 놓여 있어요.'));
+    await tester.pumpAndSettle();
+    expect(find.text('B동 · 미확인'), findsOneWidget);
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.widgetWithText(TextButton, '내 제보'));
     await tester.pumpAndSettle();
     expect(find.text('등록한 제보가 없어요'), findsNothing);
@@ -223,6 +253,15 @@ void main() {
     expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);
     expect(find.text('내용 확인 후 제출'), findsNothing);
     expect(find.text('이상 상황 제보'), findsNothing);
+    await tester.tap(find.text('바닥에 액체가 고여 있어요.'));
+    await tester.pumpAndSettle();
+    expect(find.text('제보 상세'), findsOneWidget);
+    expect(find.bySemanticsLabel('제보 원본 사진'), findsNothing);
+    expect(find.text('A동 / 펌프 P-02 · 미확인'), findsOneWidget);
+    expect(find.text('통로에 자재가 놓여 있어요.'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('등록한 제보의 진행 상황을 확인하세요.'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, '홈'));
     await tester.pumpAndSettle();
@@ -238,12 +277,14 @@ void main() {
           body: MyReportsPage(
             entries: [
               ReportListEntry(
+                number: 'R-001',
                 title: '액체 흔적',
                 location: 'A동',
                 receivedAt: DateTime(2026, 12, 5, 10, 20),
                 status: ReportListStatus.unreviewed,
               ),
               ReportListEntry(
+                number: 'R-002',
                 title: '통로 자재',
                 location: 'B동',
                 receivedAt: DateTime(2026, 12, 5, 9),
@@ -251,6 +292,7 @@ void main() {
               ),
             ],
             onCreateReport: () {},
+            onOpenReport: (_) {},
           ),
         ),
       ),
@@ -265,5 +307,32 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, '완료'));
     await tester.pumpAndSettle();
     expect(find.text('이 상태의 제보가 없어요.'), findsOneWidget);
+  });
+
+  testWidgets('Shows the report details and receipt timestamp', (tester) async {
+    final photo = File('assets/images/safelog_monogram.png').readAsBytesSync();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportDetailPage(
+          report: SubmittedReport(
+            number: 'R-001',
+            receivedAt: DateTime(2026, 12, 5, 10, 20),
+            photo: photo,
+            location: 'A동',
+            equipment: '펌프 P-02',
+            description: '배관 연결부 아래 액체 흔적',
+          ),
+          status: ReportListStatus.unreviewed,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('R-001 · 12.05 10:20'), findsOneWidget);
+    expect(find.text('A동 / 펌프 P-02 · 미확인'), findsOneWidget);
+    expect(find.text('배관 연결부 아래 액체 흔적'), findsOneWidget);
+    expect(find.text('제보 보고서 제출'), findsOneWidget);
+    expect(find.text('10:20'), findsOneWidget);
+    expect(find.bySemanticsLabel('제보 원본 사진'), findsNothing);
   });
 }
