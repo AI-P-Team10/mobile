@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import 'report_retry_page.dart';
 import 'submitted_report.dart';
 
 enum ReportDestination { home, myReports }
@@ -19,6 +20,7 @@ class ReportReviewPage extends StatefulWidget {
     required this.equipment,
     required this.description,
     required this.onSubmitted,
+    this.sendReport,
   });
 
   final Uint8List photo;
@@ -26,27 +28,56 @@ class ReportReviewPage extends StatefulWidget {
   final String equipment;
   final String description;
   final ValueChanged<SubmittedReport> onSubmitted;
+  final Future<SubmittedReport> Function(SubmittedReport)? sendReport;
 
   @override
   State<ReportReviewPage> createState() => _ReportReviewPageState();
 }
 
 class _ReportReviewPageState extends State<ReportReviewPage> {
-  String? _demoNumber;
+  static const _demoFailures = int.fromEnvironment('DEMO_REPORT_FAILURES');
+  int _attempts = 0;
+  bool _sending = false;
+  bool _failed = false;
+  SubmittedReport? _receipt;
 
-  void _submit() {
-    if (_demoNumber != null) return;
+  Future<SubmittedReport> _sendDemo(SubmittedReport report) async {
+    if (++_attempts <= _demoFailures) {
+      throw const FormatException('Demo report failure');
+    }
+    return report;
+  }
+
+  Future<void> _submit(Uint8List photo, String location) async {
+    if (_sending || _receipt != null) return;
+    setState(() => _sending = true);
     final receivedAt = DateTime.now();
     final report = SubmittedReport(
       number: 'R-${receivedAt.microsecondsSinceEpoch}',
       receivedAt: receivedAt,
-      photo: widget.photo,
-      location: widget.location,
+      photo: photo,
+      location: location,
       equipment: widget.equipment,
       description: widget.description,
     );
-    setState(() => _demoNumber = report.number);
-    widget.onSubmitted(report);
+
+    final SubmittedReport receipt;
+    try {
+      receipt = await (widget.sendReport ?? _sendDemo)(report);
+    } on Exception {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _sending = false;
+      });
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _receipt = receipt;
+      _sending = false;
+    });
+    widget.onSubmitted(receipt);
   }
 
   void _finish(ReportDestination destination) {
@@ -56,10 +87,24 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final number = _demoNumber;
-    final location = widget.equipment.isEmpty
-        ? widget.location
-        : '${widget.location} / ${widget.equipment}';
+    final receipt = _receipt;
+    final number = receipt?.number;
+    if (_failed && receipt == null) {
+      return PopScope(
+        canPop: !_sending,
+        child: ReportRetryPage(
+          photo: widget.photo,
+          location: widget.location,
+          onRetry: _submit,
+          isSending: _sending,
+        ),
+      );
+    }
+    final location =
+        receipt?.locationAndEquipment ??
+        (widget.equipment.isEmpty
+            ? widget.location
+            : '${widget.location} / ${widget.equipment}');
     const paleBlue = AppTheme.paleBlue;
     const blue = Color(0xFF1B64DA);
     const secondaryStyle = ButtonStyle(
@@ -68,7 +113,7 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
     );
 
     return PopScope(
-      canPop: number == null,
+      canPop: number == null && !_sending,
       child: Scaffold(
         appBar: const WorkerAppBar(),
         body: SafeArea(
@@ -144,11 +189,17 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                     highlighted: true,
                   ),
                   const SizedBox(height: 14),
-                  AppButton(label: '제보 제출', onPressed: _submit),
+                  AppButton(
+                    label: '제보 제출',
+                    onPressed: () => _submit(widget.photo, widget.location),
+                    isLoading: _sending,
+                  ),
                   const SizedBox(height: 10),
                   AppButton(
                     label: '내용 수정',
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _sending
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     variant: AppButtonVariant.secondary,
                     style: secondaryStyle,
                   ),
