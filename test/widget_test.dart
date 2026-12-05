@@ -7,6 +7,8 @@ import 'package:safety_report/app.dart';
 import 'package:safety_report/features/auth/worker_shell.dart';
 import 'package:safety_report/features/reports/my_reports_page.dart';
 import 'package:safety_report/features/reports/report_detail_page.dart';
+import 'package:safety_report/features/reports/report_follow_up_page.dart';
+import 'package:safety_report/features/reports/report_follow_up_request.dart';
 import 'package:safety_report/features/reports/report_list_entry.dart';
 import 'package:safety_report/features/reports/submitted_report.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -183,6 +185,7 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: WorkerShell()));
     expect(find.text('0건'), findsNWidgets(3));
+    expect(find.textContaining('추가 정보 요청'), findsNothing);
     expect(find.text('아직 등록한 제보가 없어요.'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, '내 제보'));
     await tester.pumpAndSettle();
@@ -218,18 +221,30 @@ void main() {
     await tapButton('홈으로');
     expect(find.text('1건'), findsOneWidget);
     expect(find.text('0건'), findsNWidgets(2));
-    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
-    expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);
+    expect(find.text('추가 정보 요청 1건'), findsOneWidget);
     expect(find.text('아직 등록한 제보가 없어요.'), findsNothing);
 
-    await tester.tap(find.text('바닥에 액체가 고여 있어요.'));
+    final pendingRequest = find.widgetWithText(ListTile, '관리자 요청 내용 확인');
+    await tester.ensureVisible(pendingRequest);
+    await tester.pumpAndSettle();
+    await tester.tap(pendingRequest);
     await tester.pumpAndSettle();
     expect(find.text('제보 상세'), findsOneWidget);
-    expect(find.text('A동 / 펌프 P-02 · 미확인'), findsOneWidget);
+    expect(find.text('A동 / 펌프 P-02 · 처리 중'), findsOneWidget);
+    expect(find.text('관리자가 입력한 추가 요청 내용이 여기에 표시됩니다.'), findsOneWidget);
+    expect(find.text('관리자 추가 정보 요청'), findsOneWidget);
+    await tapButton('추가 정보 보내기');
+    expect(find.byType(ReportFollowUpPage), findsOneWidget);
+    expect(find.text('추가 정보 보내기'), findsNothing);
+    expect(find.text('관리자가 입력한 추가 요청 내용이 여기에 표시됩니다.'), findsNothing);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
+    final detailBack = find.byTooltip('Back');
+    await tester.ensureVisible(detailBack);
+    await tester.pumpAndSettle();
+    await tester.tap(detailBack);
+    await tester.pumpAndSettle();
     expect(find.text('제보 상세'), findsNothing);
-    expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
 
     await tapButton('+ 새 제보하기');
     await selectPhoto();
@@ -238,10 +253,17 @@ void main() {
     await tapButton('작성 내용 확인');
     await tapButton('제보 제출');
     await tapButton('홈으로');
-    expect(find.text('2건'), findsOneWidget);
-    await tester.tap(find.text('통로에 자재가 놓여 있어요.'));
+    await tester.drag(find.byType(ListView), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    expect(find.text('1건'), findsNWidgets(2));
+    expect(find.text('0건'), findsOneWidget);
+    final latestReport = find.text('통로에 자재가 놓여 있어요.');
+    await tester.ensureVisible(latestReport);
+    await tester.pumpAndSettle();
+    await tester.tap(latestReport);
     await tester.pumpAndSettle();
     expect(find.text('B동 · 미확인'), findsOneWidget);
+    expect(find.text('추가 정보 요청'), findsNothing);
     expect(find.text('바닥에 액체가 고여 있어요.'), findsNothing);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -249,6 +271,21 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, '내 제보'));
     await tester.pumpAndSettle();
     expect(find.text('등록한 제보가 없어요'), findsNothing);
+    expect(find.text('추가 정보 필요'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(InkWell, '바닥에 액체가 고여 있어요.'),
+        matching: find.text('처리 중'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(TextButton, '미확인'));
+    await tester.pumpAndSettle();
+    expect(find.text('바닥에 액체가 고여 있어요.'), findsNothing);
+    expect(find.text('통로에 자재가 놓여 있어요.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '처리 중'));
+    await tester.pumpAndSettle();
+    expect(find.text('통로에 자재가 놓여 있어요.'), findsNothing);
     expect(find.text('바닥에 액체가 고여 있어요.'), findsOneWidget);
     expect(find.textContaining('A동 / 펌프 P-02 · '), findsOneWidget);
     expect(find.text('내용 확인 후 제출'), findsNothing);
@@ -257,7 +294,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('제보 상세'), findsOneWidget);
     expect(find.bySemanticsLabel('제보 원본 사진'), findsNothing);
-    expect(find.text('A동 / 펌프 P-02 · 미확인'), findsOneWidget);
+    expect(find.text('A동 / 펌프 P-02 · 처리 중'), findsOneWidget);
     expect(find.text('통로에 자재가 놓여 있어요.'), findsNothing);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
@@ -323,6 +360,10 @@ void main() {
             description: '배관 연결부 아래 액체 흔적',
           ),
           status: ReportListStatus.unreviewed,
+          pendingRequest: ReportFollowUpRequest(
+            message: '추가 설명을 보내 주세요.',
+            requestedAt: DateTime(2026, 12, 5, 10, 24),
+          ),
         ),
       ),
     );
@@ -333,6 +374,8 @@ void main() {
     expect(find.text('배관 연결부 아래 액체 흔적'), findsOneWidget);
     expect(find.text('제보 보고서 제출'), findsOneWidget);
     expect(find.text('10:20'), findsOneWidget);
+    expect(find.text('관리자 추가 정보 요청'), findsOneWidget);
+    expect(find.text('10:24'), findsOneWidget);
     expect(find.bySemanticsLabel('제보 원본 사진'), findsNothing);
   });
 }

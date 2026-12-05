@@ -36,6 +36,8 @@ class WorkerHomePage extends StatelessWidget {
       }
     }
 
+    final pending = entries.where((entry) => entry.hasPendingRequest).toList();
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 27),
       children: [
@@ -74,6 +76,42 @@ class WorkerHomePage extends StatelessWidget {
             ],
           ],
         ),
+        if (pending.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text('추가 정보 요청 ${pending.length}건', style: sectionStyle),
+          const SizedBox(height: 10),
+          for (final entry in pending)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: AppTheme.paleBlue,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  key: ValueKey('pending-request-${entry.number}'),
+                  title: Text(
+                    entry.title,
+                    style: AppTypography.bold.copyWith(
+                      fontSize: 14,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '관리자 요청 내용 확인',
+                    style: AppTypography.regular.copyWith(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  onTap: () => onOpenReport(entry),
+                ),
+              ),
+            ),
+        ],
         const SizedBox(height: 30),
         Text('최근 제보', style: sectionStyle),
         const SizedBox(height: 10),

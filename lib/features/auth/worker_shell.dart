@@ -4,6 +4,7 @@ import '../../core/widgets/worker_app_bar.dart';
 import '../reports/my_reports_page.dart';
 import '../reports/report_create_page.dart';
 import '../reports/report_detail_page.dart';
+import '../reports/report_follow_up_request.dart';
 import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
 import '../reports/submitted_report.dart';
@@ -20,10 +21,19 @@ class WorkerShell extends StatefulWidget {
 class _WorkerShellState extends State<WorkerShell> {
   var _selectedTab = 0;
   final _submittedReports = <SubmittedReport>[];
+  final _pendingRequests = <String, ReportFollowUpRequest>{};
 
   void _recordSubmission(SubmittedReport report) {
     if (!mounted) return;
-    setState(() => _submittedReports.insert(0, report));
+    setState(() {
+      if (_submittedReports.isEmpty) {
+        _pendingRequests[report.number] = ReportFollowUpRequest(
+          message: '관리자가 입력한 추가 요청 내용이 여기에 표시됩니다.',
+          requestedAt: DateTime.now(),
+        );
+      }
+      _submittedReports.insert(0, report);
+    });
   }
 
   Future<void> _createReport() async {
@@ -44,22 +54,33 @@ class _WorkerShellState extends State<WorkerShell> {
     );
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => ReportDetailPage(report: report, status: entry.status),
+        builder: (_) => ReportDetailPage(
+          report: report,
+          status: entry.status,
+          pendingRequest: _pendingRequests[entry.number],
+        ),
       ),
+    );
+  }
+
+  ReportListEntry _listEntry(SubmittedReport report) {
+    final hasPendingRequest = _pendingRequests.containsKey(report.number);
+    return ReportListEntry(
+      number: report.number,
+      title: report.description.split('\n').first,
+      location: report.locationAndEquipment,
+      receivedAt: report.receivedAt,
+      status: hasPendingRequest
+          ? ReportListStatus.inProgress
+          : ReportListStatus.unreviewed,
+      hasPendingRequest: hasPendingRequest,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final entries = [
-      for (final report in _submittedReports)
-        ReportListEntry(
-          number: report.number,
-          title: report.description.split('\n').first,
-          location: report.locationAndEquipment,
-          receivedAt: report.receivedAt,
-          status: ReportListStatus.unreviewed,
-        ),
+      for (final report in _submittedReports) _listEntry(report),
     ];
 
     return Scaffold(
