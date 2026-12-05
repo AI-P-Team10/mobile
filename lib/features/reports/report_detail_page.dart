@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import 'report_list_entry.dart';
@@ -75,34 +74,6 @@ class ReportDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             _ReceiptTimeline(time: timestamp.time),
-            const SizedBox(height: 14),
-            Text(
-              '첨부 사진',
-              style: AppTypography.bold.copyWith(
-                fontSize: 18,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: ColoredBox(
-                color: AppTheme.paleBlue,
-                child: Image.memory(
-                  report.photo,
-                  width: double.infinity,
-                  height: 180,
-                  fit: BoxFit.contain,
-                  semanticLabel: '제보 원본 사진',
-                  errorBuilder: (context, error, stackTrace) => SizedBox(
-                    height: 180,
-                    child: Center(
-                      child: Text('사진을 표시할 수 없어요.', style: secondary),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),

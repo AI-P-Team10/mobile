@@ -11,11 +11,13 @@ class WorkerHomePage extends StatelessWidget {
     super.key,
     required this.entries,
     required this.onCreateReport,
+    required this.onOpenReport,
   });
 
   final List<ReportListEntry> entries;
 
   final VoidCallback onCreateReport;
+  final ValueChanged<ReportListEntry> onOpenReport;
 
   @override
   Widget build(BuildContext context) {
@@ -75,71 +77,79 @@ class WorkerHomePage extends StatelessWidget {
         const SizedBox(height: 30),
         Text('최근 제보', style: sectionStyle),
         const SizedBox(height: 10),
-        Container(
-          constraints: const BoxConstraints(minHeight: 86),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
+        Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFDFE5EE)),
+            side: const BorderSide(color: Color(0xFFDFE5EE)),
           ),
-          child: latest == null
-              ? Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '아직 등록한 제보가 없어요.',
-                    style: AppTypography.regular.copyWith(
-                      fontSize: 13,
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: latest == null ? null : () => onOpenReport(latest!),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 86),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: latest == null
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '아직 등록한 제보가 없어요.',
+                          style: AppTypography.regular.copyWith(
+                            fontSize: 13,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    : Row(
                         children: [
-                          Text(
-                            latest.title,
-                            style: AppTypography.bold.copyWith(
-                              letterSpacing: 0,
-                              fontSize: 14,
-                              color: colors.onSurface,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  latest.title,
+                                  style: AppTypography.bold.copyWith(
+                                    letterSpacing: 0,
+                                    fontSize: 14,
+                                    color: colors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  latest.locationAndTime,
+                                  style: AppTypography.regular.copyWith(
+                                    letterSpacing: 0,
+                                    color: colors.onSurfaceVariant,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 5),
-                          Text(
-                            latest.locationAndTime,
-                            style: AppTypography.regular.copyWith(
-                              letterSpacing: 0,
-                              color: colors.onSurfaceVariant,
-                              fontSize: 12,
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: latest.status.background,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              latest.status.label,
+                              style: AppTypography.bold.copyWith(
+                                color: latest.status.foreground,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: latest.status.background,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        latest.status.label,
-                        style: AppTypography.bold.copyWith(
-                          color: latest.status.foreground,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 43),
         Container(

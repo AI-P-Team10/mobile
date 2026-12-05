@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import '../reports/my_reports_page.dart';
 import '../reports/report_create_page.dart';
+import '../reports/report_detail_page.dart';
 import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
 import '../reports/submitted_report.dart';
@@ -37,11 +38,23 @@ class _WorkerShellState extends State<WorkerShell> {
     );
   }
 
+  void _openReport(ReportListEntry entry) {
+    final report = _submittedReports.firstWhere(
+      (report) => report.number == entry.number,
+    );
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ReportDetailPage(report: report, status: entry.status),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final entries = [
       for (final report in _submittedReports)
         ReportListEntry(
+          number: report.number,
           title: report.description.split('\n').first,
           location: report.locationAndEquipment,
           receivedAt: report.receivedAt,
@@ -54,8 +67,16 @@ class _WorkerShellState extends State<WorkerShell> {
       body: SafeArea(
         child: switch (_selectedTab) {
           2 => const ProfilePage(),
-          1 => MyReportsPage(entries: entries, onCreateReport: _createReport),
-          _ => WorkerHomePage(entries: entries, onCreateReport: _createReport),
+          1 => MyReportsPage(
+            entries: entries,
+            onCreateReport: _createReport,
+            onOpenReport: _openReport,
+          ),
+          _ => WorkerHomePage(
+            entries: entries,
+            onCreateReport: _createReport,
+            onOpenReport: _openReport,
+          ),
         },
       ),
       bottomNavigationBar: BottomAppBar(

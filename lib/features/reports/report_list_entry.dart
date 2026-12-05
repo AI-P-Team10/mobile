@@ -16,12 +16,14 @@ enum ReportListStatus {
 
 class ReportListEntry {
   const ReportListEntry({
+    required this.number,
     required this.title,
     required this.location,
     required this.receivedAt,
     required this.status,
   });
 
+  final String number;
   final String title;
   final String location;
   final DateTime receivedAt;
