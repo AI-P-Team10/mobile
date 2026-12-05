@@ -10,6 +10,7 @@ import 'package:safety_report/features/reports/report_detail_page.dart';
 import 'package:safety_report/features/reports/report_follow_up_page.dart';
 import 'package:safety_report/features/reports/report_follow_up_request.dart';
 import 'package:safety_report/features/reports/report_list_entry.dart';
+import 'package:safety_report/features/reports/report_review_page.dart';
 import 'package:safety_report/features/reports/submitted_report.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -386,4 +387,65 @@ void main() {
     expect(find.text('10:24'), findsOneWidget);
     expect(find.bySemanticsLabel('제보 원본 사진'), findsNothing);
   });
+
+  testWidgets(
+    'Retries a failed report and records only the successful receipt',
+    (tester) async {
+      final photo = File('assets/images/safelog_monogram.png')
+          .readAsBytesSync();
+      final attempts = <SubmittedReport>[];
+      final receipts = <SubmittedReport>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReportReviewPage(
+            photo: photo,
+            location: 'A동',
+            equipment: '펌프 P-02',
+            description: '연결부 아래에 액체가 고였어요.',
+            onSubmitted: receipts.add,
+            sendReport: (report) async {
+              attempts.add(report);
+              if (attempts.length < 3) {
+                throw const FormatException('Test failure');
+              }
+              return report;
+            },
+          ),
+        ),
+      );
+
+      Future<void> tapButton(String label) async {
+        final button = find.widgetWithText(FilledButton, label);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      await tapButton('제보 제출');
+      expect(find.text('제보 전송 실패'), findsOneWidget);
+      expect(find.text('A동'), findsOneWidget);
+      expect(find.bySemanticsLabel('다시 전송할 첨부 사진'), findsOneWidget);
+      expect(receipts, isEmpty);
+
+      await tester.enterText(find.byType(TextFormField), '');
+      await tapButton('사진 다시 올리기');
+      expect(find.text('위치를 입력해야 제출할 수 있습니다.'), findsOneWidget);
+      expect(attempts, hasLength(1));
+      await tester.enterText(find.byType(TextFormField), 'B동');
+      await tapButton('사진 다시 올리기');
+      expect(find.text('제보 전송 실패'), findsOneWidget);
+      expect(find.text('B동'), findsOneWidget);
+      expect(receipts, isEmpty);
+
+      await tapButton('사진 다시 올리기');
+      expect(find.text('제보가 접수됐어요'), findsOneWidget);
+      expect(attempts, hasLength(3));
+      final receipt = receipts.single;
+      expect(receipt.location, 'B동');
+      expect(receipt.equipment, '펌프 P-02');
+      expect(receipt.description, '연결부 아래에 액체가 고였어요.');
+      expect(receipt.photo, same(photo));
+    },
+  );
 }
