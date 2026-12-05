@@ -6,9 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/widgets/worker_app_bar.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
+
+import 'report_review_page.dart';
 
 class ReportCreatePage extends StatefulWidget {
   const ReportCreatePage({super.key});
@@ -20,7 +23,11 @@ class ReportCreatePage extends StatefulWidget {
 class _ReportCreatePageState extends State<ReportCreatePage> {
   final _formKey = GlobalKey<FormState>();
   final _picker = ImagePicker();
+  final _location = TextEditingController();
+  final _equipment = TextEditingController();
+  final _description = TextEditingController();
   Uint8List? _photo;
+  bool _isReviewing = false;
   bool _isPicking = false;
   String? _photoError;
 
@@ -56,18 +63,36 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
     }
   }
 
-  void _checkDraft() {
-    if (_isPicking) return;
+  Future<void> _checkDraft() async {
+    if (_isPicking || _isReviewing) return;
     FocusScope.of(context).unfocus();
-    final hasPhoto = _photo != null;
-    setState(() => _photoError = hasPhoto ? null : '사진을 첨부해 주세요.');
+    final photo = _photo;
+    setState(() => _photoError = photo == null ? '사진을 첨부해 주세요.' : null);
     final fieldsValid = _formKey.currentState!.validate();
-    if (!hasPhoto || !fieldsValid) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('작성 내용을 확인했어요. 제출 확인 화면은 준비 중입니다.')),
-      );
+    if (photo == null || !fieldsValid) return;
+
+    _isReviewing = true;
+    final destination = await Navigator.of(context).push<ReportDestination>(
+      MaterialPageRoute(
+        builder: (_) => ReportReviewPage(
+          photo: photo,
+          location: _location.text.trim(),
+          equipment: _equipment.text.trim(),
+          description: _description.text.trim(),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _isReviewing = false;
+    if (destination != null) Navigator.of(context).pop(destination);
+  }
+
+  @override
+  void dispose() {
+    _location.dispose();
+    _equipment.dispose();
+    _description.dispose();
+    super.dispose();
   }
 
   @override
@@ -76,34 +101,9 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
     const blue = Color(0xFF1B64DA);
     const paleBlue = AppTheme.paleBlue;
     final photo = _photo;
+    final labelStyle = AppTypography.bold.copyWith(fontSize: 13);
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        toolbarHeight: 62,
-        centerTitle: false,
-        titleSpacing: 20,
-        backgroundColor: Colors.white,
-        title: Image.asset(
-          'assets/images/safelog_wordmark.png',
-          width: 120,
-          semanticLabel: '세이프로그',
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: Text(
-                '작업자',
-                style: AppTypography.regular.copyWith(
-                  fontSize: 13,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  letterSpacing: 0,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const WorkerAppBar(),
       body: SafeArea(
         top: false,
         child: Form(
@@ -116,13 +116,16 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 3),
                     tooltip: MaterialLocalizations.of(context)
                         .backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: SvgPicture.asset(
                       'assets/images/report_back.svg',
-                      width: 22,
-                      height: 22,
+                      width: 7,
+                      height: 12,
+                      fit: BoxFit.fill,
                     ),
                   ),
                 ),
@@ -211,7 +214,9 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
                 const SizedBox(height: 16),
                 AppTextField(
                   label: '위치 *',
+                  controller: _location,
                   labelAbove: true,
+                  labelStyle: labelStyle,
                   compact: true,
                   hintText: 'A동 / 생산 1구역',
                   validator: (value) => value == null || value.trim().isEmpty
@@ -219,16 +224,20 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                const AppTextField(
+                AppTextField(
                   label: '설비명 · 선택',
+                  controller: _equipment,
                   labelAbove: true,
+                  labelStyle: labelStyle,
                   compact: true,
                   hintText: '펌프 P-02',
                 ),
                 const SizedBox(height: 12),
                 AppTextField(
                   label: '상황 설명 *',
+                  controller: _description,
                   labelAbove: true,
+                  labelStyle: labelStyle,
                   compact: true,
                   hintText: '배관 연결부 아래에 액체가 고여요.',
                   validator: (value) => value == null || value.trim().isEmpty

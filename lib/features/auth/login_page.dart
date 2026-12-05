@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/worker_app_bar.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
@@ -57,31 +58,9 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: Colors.white,
-        centerTitle: false,
-        titleSpacing: 20,
-        title: Image.asset(
-          'assets/images/safelog_wordmark.png',
-          width: 120,
-          semanticLabel: '세이프로그',
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 20),
-            child: Center(
-              child: Text(
-                '작업자',
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: const WorkerAppBar(),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(

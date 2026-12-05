@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_button.dart';
-import '../reports/report_create_page.dart';
 
 class WorkerHomePage extends StatelessWidget {
-  const WorkerHomePage({super.key});
+  const WorkerHomePage({super.key, required this.onCreateReport});
+
+  final VoidCallback onCreateReport;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     final sectionStyle = AppTypography.bold.copyWith(
       letterSpacing: 0,
       fontSize: 18,
+      color: colors.onSurface,
     );
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 27),
@@ -23,6 +25,7 @@ class WorkerHomePage extends StatelessWidget {
           '안녕하세요, 현장님',
           style: AppTypography.bold.copyWith(
             fontSize: 27,
+            color: colors.onSurface,
             height: 1,
             letterSpacing: 0,
           ),
@@ -32,7 +35,7 @@ class WorkerHomePage extends StatelessWidget {
           '현장의 이상 상황을 사진으로 제보하세요.',
           style: AppTypography.regular.copyWith(
             fontSize: 13,
-            color: theme.colorScheme.onSurfaceVariant,
+            color: colors.onSurfaceVariant,
             letterSpacing: 0,
           ),
         ),
@@ -92,6 +95,7 @@ class WorkerHomePage extends StatelessWidget {
                       style: AppTypography.bold.copyWith(
                         letterSpacing: 0,
                         fontSize: 14,
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -99,7 +103,7 @@ class WorkerHomePage extends StatelessWidget {
                       'A동 / 펌프 P-02 · 11.30 10:20',
                       style: AppTypography.regular.copyWith(
                         letterSpacing: 0,
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: colors.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
@@ -147,7 +151,7 @@ class WorkerHomePage extends StatelessWidget {
                           '현장의 이상 상황을\n제보해 주세요',
                           style: AppTypography.bold.copyWith(
                             fontSize: 23,
-
+                            color: colors.onSurface,
                             height: 1.5,
                             letterSpacing: -0.46,
                           ),
@@ -158,6 +162,7 @@ class WorkerHomePage extends StatelessWidget {
                           style: AppTypography.regular.copyWith(
                             color: const Color(0xFF8B95A1),
                             fontSize: 12,
+                            letterSpacing: -0.24,
                             height: 1.5,
                           ),
                         ),
@@ -175,11 +180,8 @@ class WorkerHomePage extends StatelessWidget {
               const SizedBox(height: 22),
               AppButton(
                 label: '+ 새 제보하기',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const ReportCreatePage(),
-                  ),
-                ),
+                onPressed: onCreateReport,
+                textStyle: AppTypography.bold.copyWith(fontSize: 14),
                 style: ButtonStyle(
                   minimumSize: const WidgetStatePropertyAll(Size(0, 50)),
                   shape: WidgetStatePropertyAll(
