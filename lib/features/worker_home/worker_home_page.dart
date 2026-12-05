@@ -59,7 +59,7 @@ class WorkerHomePage extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text('제보 처리 현황', style: sectionStyle),
-        const Divider(height: 12, color: Color(0xFFE5EAF1)),
+        const Divider(height: 1, color: Color(0xFFE5EAF1)),
         const SizedBox(height: 6),
         Row(
           children: [
