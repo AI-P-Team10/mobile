@@ -11,21 +11,43 @@ import 'report_follow_up_request.dart';
 import 'report_list_entry.dart';
 import 'submitted_report.dart';
 
-class ReportDetailPage extends StatelessWidget {
+class ReportDetailPage extends StatefulWidget {
   const ReportDetailPage({
     super.key,
     required this.report,
     required this.status,
     this.pendingRequest,
+    this.followUpResponse,
+    required this.onFollowUpSubmitted,
   });
 
   final SubmittedReport report;
   final ReportListStatus status;
   final ReportFollowUpRequest? pendingRequest;
+  final ReportFollowUpResponse? followUpResponse;
+  final ValueChanged<ReportFollowUpResponse> onFollowUpSubmitted;
+
+  @override
+  State<ReportDetailPage> createState() => _ReportDetailPageState();
+}
+
+class _ReportDetailPageState extends State<ReportDetailPage> {
+  late ReportFollowUpResponse? _response = widget.followUpResponse;
+
+  Future<void> _openFollowUp(ReportFollowUpRequest request) async {
+    final response = await Navigator.of(context).push<ReportFollowUpResponse>(
+      MaterialPageRoute(builder: (_) => ReportFollowUpPage(request: request)),
+    );
+    if (!mounted || response == null) return;
+    setState(() => _response = response);
+    widget.onFollowUpSubmitted(response);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final report = widget.report;
+    final request = widget.pendingRequest;
     final timestamp = formatReportTimestamp(report.receivedAt);
     final secondary = AppTypography.regular.copyWith(
       color: colors.onSurfaceVariant,
@@ -65,11 +87,11 @@ class ReportDetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${report.locationAndEquipment} · ${status.label}',
+              '${report.locationAndEquipment} · ${widget.status.label}',
               style: secondary,
             ),
             const SizedBox(height: 20),
-            if (pendingRequest case final request?) ...[
+            if (request != null && _response == null) ...[
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -96,11 +118,7 @@ class ReportDetailPage extends StatelessWidget {
                       width: double.infinity,
                       child: AppButton(
                         label: '추가 정보 보내기',
-                        onPressed: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => const ReportFollowUpPage(),
-                          ),
-                        ),
+                        onPressed: () => _openFollowUp(request),
                       ),
                     ),
                   ],
@@ -110,7 +128,8 @@ class ReportDetailPage extends StatelessWidget {
             ],
             _ReceiptTimeline(
               receiptTime: timestamp.time,
-              request: pendingRequest,
+              request: request,
+              response: _response,
             ),
           ],
         ),
@@ -120,10 +139,15 @@ class ReportDetailPage extends StatelessWidget {
 }
 
 class _ReceiptTimeline extends StatelessWidget {
-  const _ReceiptTimeline({required this.receiptTime, required this.request});
+  const _ReceiptTimeline({
+    required this.receiptTime,
+    required this.request,
+    required this.response,
+  });
 
   final String receiptTime;
   final ReportFollowUpRequest? request;
+  final ReportFollowUpResponse? response;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +182,17 @@ class _ReceiptTimeline extends StatelessWidget {
               timestamp: formatReportTimestamp(pending.requestedAt).time,
               title: '관리자 추가 정보 요청',
               description: '관리자가 사진이나 추가 설명을 요청했어요.',
+            ),
+          ],
+          if (response case final submitted?) ...[
+            const SizedBox(height: 16),
+            _TimelineEvent(
+              timestamp: formatReportTimestamp(submitted.submittedAt).time,
+              title: '추가 정보 제출',
+              description: [
+                if (submitted.photo != null) '추가 사진 1장',
+                if (submitted.description.isNotEmpty) submitted.description,
+              ].join('\n'),
             ),
           ],
         ],

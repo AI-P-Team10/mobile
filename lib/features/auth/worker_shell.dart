@@ -21,13 +21,14 @@ class WorkerShell extends StatefulWidget {
 class _WorkerShellState extends State<WorkerShell> {
   var _selectedTab = 0;
   final _submittedReports = <SubmittedReport>[];
-  final _pendingRequests = <String, ReportFollowUpRequest>{};
+  final _followUpRequests = <String, ReportFollowUpRequest>{};
+  final _followUpResponses = <String, ReportFollowUpResponse>{};
 
   void _recordSubmission(SubmittedReport report) {
     if (!mounted) return;
     setState(() {
       if (_submittedReports.isEmpty) {
-        _pendingRequests[report.number] = ReportFollowUpRequest(
+        _followUpRequests[report.number] = ReportFollowUpRequest(
           message: '관리자가 입력한 추가 요청 내용이 여기에 표시됩니다.',
           requestedAt: DateTime.now(),
         );
@@ -57,20 +58,27 @@ class _WorkerShellState extends State<WorkerShell> {
         builder: (_) => ReportDetailPage(
           report: report,
           status: entry.status,
-          pendingRequest: _pendingRequests[entry.number],
+          pendingRequest: _followUpRequests[entry.number],
+          followUpResponse: _followUpResponses[entry.number],
+          onFollowUpSubmitted: (response) {
+            if (!mounted) return;
+            setState(() => _followUpResponses[entry.number] = response);
+          },
         ),
       ),
     );
   }
 
   ReportListEntry _listEntry(SubmittedReport report) {
-    final hasPendingRequest = _pendingRequests.containsKey(report.number);
+    final hasRequest = _followUpRequests.containsKey(report.number);
+    final hasPendingRequest =
+        hasRequest && !_followUpResponses.containsKey(report.number);
     return ReportListEntry(
       number: report.number,
       title: report.description.split('\n').first,
       location: report.locationAndEquipment,
       receivedAt: report.receivedAt,
-      status: hasPendingRequest
+      status: hasRequest
           ? ReportListStatus.inProgress
           : ReportListStatus.unreviewed,
       hasPendingRequest: hasPendingRequest,

@@ -235,16 +235,23 @@ void main() {
     expect(find.text('관리자 추가 정보 요청'), findsOneWidget);
     await tapButton('추가 정보 보내기');
     expect(find.byType(ReportFollowUpPage), findsOneWidget);
-    expect(find.text('추가 정보 보내기'), findsNothing);
-    expect(find.text('관리자가 입력한 추가 요청 내용이 여기에 표시됩니다.'), findsNothing);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    expect(find.text('관리자가 입력한 추가 요청 내용이 여기에 표시됩니다.'), findsOneWidget);
+    await tapButton('추가 정보 보내기');
+    expect(find.text('추가 사진이나 설명을 입력해 주세요.'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), '연결부 아래쪽에서 확인했습니다.');
+    await tapButton('추가 정보 보내기');
+    expect(find.byType(ReportFollowUpPage), findsNothing);
+    expect(find.text('추가 정보 제출'), findsOneWidget);
+    expect(find.text('연결부 아래쪽에서 확인했습니다.'), findsOneWidget);
+    expect(find.text('관리자 추가 정보 요청'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '추가 정보 보내기'), findsNothing);
     final detailBack = find.byTooltip('Back');
     await tester.ensureVisible(detailBack);
     await tester.pumpAndSettle();
     await tester.tap(detailBack);
     await tester.pumpAndSettle();
     expect(find.text('제보 상세'), findsNothing);
+    expect(find.text('추가 정보 요청 1건'), findsNothing);
 
     await tapButton('+ 새 제보하기');
     await selectPhoto();
@@ -360,6 +367,7 @@ void main() {
             description: '배관 연결부 아래 액체 흔적',
           ),
           status: ReportListStatus.unreviewed,
+          onFollowUpSubmitted: (_) {},
           pendingRequest: ReportFollowUpRequest(
             message: '추가 설명을 보내 주세요.',
             requestedAt: DateTime(2026, 12, 5, 10, 24),
