@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
 import 'package:safety_report/features/auth/worker_shell.dart';
+import 'package:safety_report/features/reports/my_reports_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -196,8 +197,51 @@ void main() {
     expect(find.text('제보가 접수됐어요'), findsOneWidget);
     expect(find.textContaining('임시 접수 번호 / R-'), findsOneWidget);
     await tapButton('내 제보 확인');
-    expect(find.text('내 제보 화면을 준비 중입니다.'), findsOneWidget);
+    expect(find.text('등록한 제보가 없어요'), findsOneWidget);
     expect(find.text('내용 확인 후 제출'), findsNothing);
     expect(find.text('이상 상황 제보'), findsNothing);
+    await tapButton('첫 제보 사진 촬영하기');
+    expect(find.text('이상 상황 제보'), findsOneWidget);
+    expect(find.text('촬영하기'), findsOneWidget);
+    expect(find.text('사진 선택'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('등록한 제보가 없어요'), findsOneWidget);
+  });
+
+  testWidgets('Filters report cards by processing status', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MyReportsPage(
+            entries: [
+              ReportListEntry(
+                title: '액체 흔적',
+                location: 'A동',
+                receivedAt: DateTime(2026, 12, 5, 10, 20),
+                status: ReportListStatus.unreviewed,
+              ),
+              ReportListEntry(
+                title: '통로 자재',
+                location: 'B동',
+                receivedAt: DateTime(2026, 12, 5, 9),
+                status: ReportListStatus.inProgress,
+              ),
+            ],
+            onCreateReport: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('액체 흔적'), findsOneWidget);
+    expect(find.text('A동 · 12.05 10:20'), findsOneWidget);
+    expect(find.text('통로 자재'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '처리 중'));
+    await tester.pumpAndSettle();
+    expect(find.text('액체 흔적'), findsNothing);
+    expect(find.text('통로 자재'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '완료'));
+    await tester.pumpAndSettle();
+    expect(find.text('이 상태의 제보가 없어요.'), findsOneWidget);
   });
 }

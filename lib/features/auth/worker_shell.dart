@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/worker_app_bar.dart';
+import '../reports/my_reports_page.dart';
 import '../reports/report_create_page.dart';
 import '../reports/report_review_page.dart';
 import '../worker_home/worker_home_page.dart';
@@ -33,7 +34,7 @@ class _WorkerShellState extends State<WorkerShell> {
       body: SafeArea(
         child: switch (_selectedTab) {
           2 => const ProfilePage(),
-          1 => const Center(child: Text('내 제보 화면을 준비 중입니다.')),
+          1 => MyReportsPage(entries: const [], onCreateReport: _createReport),
           _ => WorkerHomePage(onCreateReport: _createReport),
         },
       ),
