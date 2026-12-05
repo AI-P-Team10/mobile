@@ -28,10 +28,16 @@ class ReportListEntry {
   final ReportListStatus status;
 
   String get locationAndTime {
-    final received = receivedAt.toLocal();
-    String twoDigits(int value) => value.toString().padLeft(2, '0');
-    final date = '${twoDigits(received.month)}.${twoDigits(received.day)}';
-    final time = '${twoDigits(received.hour)}:${twoDigits(received.minute)}';
-    return '$location · $date $time';
+    final timestamp = formatReportTimestamp(receivedAt);
+    return '$location · ${timestamp.date} ${timestamp.time}';
   }
+}
+
+({String date, String time}) formatReportTimestamp(DateTime receivedAt) {
+  final received = receivedAt.toLocal();
+  String twoDigits(int value) => value.toString().padLeft(2, '0');
+  return (
+    date: '${twoDigits(received.month)}.${twoDigits(received.day)}',
+    time: '${twoDigits(received.hour)}:${twoDigits(received.minute)}',
+  );
 }

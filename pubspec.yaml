@@ -65,6 +65,7 @@ flutter:
     - assets/images/safelog_monogram.png
     - assets/images/report_shield.svg
     - assets/images/report_back.svg
+    - assets/images/report_timeline_dot.svg
     - assets/fonts/OFL-NotoSansKR.txt
 
   fonts:

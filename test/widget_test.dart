@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safety_report/app.dart';
 import 'package:safety_report/features/auth/worker_shell.dart';
 import 'package:safety_report/features/reports/my_reports_page.dart';
+import 'package:safety_report/features/reports/report_detail_page.dart';
 import 'package:safety_report/features/reports/report_list_entry.dart';
+import 'package:safety_report/features/reports/submitted_report.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -265,5 +267,40 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, '완료'));
     await tester.pumpAndSettle();
     expect(find.text('이 상태의 제보가 없어요.'), findsOneWidget);
+  });
+
+  testWidgets('Shows the original report and its receipt timestamp', (
+    tester,
+  ) async {
+    final photo = File('assets/images/safelog_monogram.png').readAsBytesSync();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReportDetailPage(
+          report: SubmittedReport(
+            number: 'R-001',
+            receivedAt: DateTime(2026, 12, 5, 10, 20),
+            photo: photo,
+            location: 'A동',
+            equipment: '펌프 P-02',
+            description: '배관 연결부 아래 액체 흔적',
+          ),
+          status: ReportListStatus.unreviewed,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('R-001 · 12.05 10:20'), findsOneWidget);
+    expect(find.text('A동 / 펌프 P-02 · 미확인'), findsOneWidget);
+    expect(find.text('배관 연결부 아래 액체 흔적'), findsOneWidget);
+    expect(find.text('제보 보고서 제출'), findsOneWidget);
+    expect(find.text('10:20'), findsOneWidget);
+    expect(find.bySemanticsLabel('제보 원본 사진'), findsOneWidget);
+    final image = tester.widget<Image>(
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image is MemoryImage,
+      ),
+    );
+    expect((image.image as MemoryImage).bytes, same(photo));
   });
 }
