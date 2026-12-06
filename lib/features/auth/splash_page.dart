@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/config/api_config.dart';
+import 'auth_session_store.dart';
 import 'demo_auth.dart';
 import 'login_page.dart';
 import 'worker_shell.dart';
@@ -21,11 +22,24 @@ class _SplashPageState extends State<SplashPage> {
   void initState() {
     super.initState();
     _transition = Timer(const Duration(milliseconds: 800), () async {
-      final signedIn = !ApiConfig.hasServer && await DemoAuth.restoreSession();
+      String? token;
+      var signedIn = false;
+      try {
+        final baseUri = ApiConfig.baseUri;
+        if (baseUri == null) {
+          signedIn = await DemoAuth.restoreSession();
+        } else {
+          token = await AuthSessionStore(baseUri).restore();
+          signedIn = token != null;
+        }
+      } on Exception {
+        // An unavailable store or invalid configuration starts at login.
+      }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => signedIn ? const WorkerShell() : const LoginPage(),
+          builder: (_) =>
+              signedIn ? WorkerShell(accessToken: token) : const LoginPage(),
         ),
       );
     });

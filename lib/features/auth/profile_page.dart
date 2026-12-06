@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/api_config.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
+import 'auth_session_store.dart';
 import 'demo_auth.dart';
 import 'login_page.dart';
 
@@ -21,7 +23,18 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() => _isSigningOut = true);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final signedOut = await DemoAuth.signOut();
+    var signedOut = false;
+    try {
+      final baseUri = ApiConfig.baseUri;
+      if (baseUri == null) {
+        signedOut = await DemoAuth.signOut();
+      } else {
+        await AuthSessionStore(baseUri).clear();
+        signedOut = true;
+      }
+    } on Exception {
+      // Keep the current session if storage could not be cleared.
+    }
 
     if (signedOut && navigator.mounted) {
       navigator.pushAndRemoveUntil(

@@ -8,6 +8,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
 import 'auth_api.dart';
+import 'auth_session_store.dart';
 import 'demo_auth.dart';
 import 'worker_shell.dart';
 
@@ -44,7 +45,9 @@ class _LoginPageState extends State<LoginPage> {
     String? error;
     try {
       if (ApiConfig.hasServer) {
-        token = await AuthApi(ApiClient.fromConfig()).signIn(email, password);
+        final client = ApiClient.fromConfig();
+        token = await AuthApi(client).signIn(email, password);
+        await AuthSessionStore(client.baseUri).save(token);
       } else {
         error = await DemoAuth.signIn(email, password);
       }
@@ -52,6 +55,8 @@ class _LoginPageState extends State<LoginPage> {
       error = exception.message;
     } on FormatException {
       error = 'API 서버 주소 설정을 확인해 주세요.';
+    } on Exception {
+      error = '로그인 상태를 저장하지 못했어요. 다시 시도해 주세요.';
     }
     if (!mounted) return;
 
