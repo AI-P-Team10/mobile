@@ -91,8 +91,13 @@ class _WorkerShellState extends State<WorkerShell> {
       (report) => report.number == entry.number,
     );
     if (index < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('서버 제보 상세는 다음 연동에서 확인할 수 있어요.')),
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ApiReportDetailPage(
+            reportId: entry.number,
+            client: ApiClient.fromConfig(),
+          ),
+        ),
       );
       return;
     }

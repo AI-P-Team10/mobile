@@ -45,13 +45,7 @@ class ReportListApi {
       'awaiting_info': final bool awaitingInfo,
     }) {
       final date = DateTime.tryParse(createdAt);
-      final listStatus = switch (status) {
-        'unreviewed' => ReportListStatus.unreviewed,
-        'reviewing' => ReportListStatus.reviewing,
-        'in_progress' => ReportListStatus.inProgress,
-        'done' => ReportListStatus.completed,
-        _ => null,
-      };
+      final listStatus = ReportListStatus.fromApi(status);
       if (date != null && listStatus != null) {
         final title = item['title'];
         final equipment = item['equipment'];

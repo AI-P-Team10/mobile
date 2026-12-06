@@ -10,6 +10,14 @@ enum ReportListStatus {
 
   const ReportListStatus(this.label, this.foreground, this.background);
 
+  static ReportListStatus? fromApi(String status) => switch (status) {
+    'unreviewed' => unreviewed,
+    'reviewing' => reviewing,
+    'in_progress' => inProgress,
+    'done' => completed,
+    _ => null,
+  };
+
   static const groups = [unreviewed, inProgress, completed];
 
   ReportListStatus get group => this == reviewing ? inProgress : this;
