@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/config/api_config.dart';
 import 'demo_auth.dart';
 import 'login_page.dart';
 import 'worker_shell.dart';
@@ -20,7 +21,7 @@ class _SplashPageState extends State<SplashPage> {
   void initState() {
     super.initState();
     _transition = Timer(const Duration(milliseconds: 800), () async {
-      final signedIn = await DemoAuth.restoreSession();
+      final signedIn = !ApiConfig.hasServer && await DemoAuth.restoreSession();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(

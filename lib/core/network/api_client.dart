@@ -7,25 +7,37 @@ import '../config/api_config.dart';
 class ApiClient {
   const ApiClient({
     required this.baseUri,
-    this.testUserId,
+    this.accessToken,
     this.timeout = const Duration(seconds: 15),
   });
 
-  factory ApiClient.fromConfig() {
+  factory ApiClient.fromConfig({String? accessToken}) {
     final baseUri = ApiConfig.baseUri;
     if (baseUri == null) {
       throw StateError('API_BASE_URL을 설정해 주세요.');
     }
-    return ApiClient(baseUri: baseUri, testUserId: ApiConfig.testUserId);
+    return ApiClient(baseUri: baseUri, accessToken: accessToken);
   }
 
   final Uri baseUri;
-  final String? testUserId;
+  final String? accessToken;
   final Duration timeout;
 
   Future<Object?> getJson(
     List<String> pathSegments, {
     Map<String, String>? queryParameters,
+  }) => _send('GET', pathSegments, queryParameters: queryParameters);
+
+  Future<Object?> postJson(
+    List<String> pathSegments,
+    Map<String, Object?> body,
+  ) => _send('POST', pathSegments, body: body);
+
+  Future<Object?> _send(
+    String method,
+    List<String> pathSegments, {
+    Map<String, String>? queryParameters,
+    Map<String, Object?>? body,
   }) async {
     final uri = baseUri.replace(
       pathSegments: [
@@ -36,7 +48,7 @@ class ApiClient {
     );
     final client = HttpClient();
     try {
-      return await _get(client, uri).timeout(timeout);
+      return await _request(client, method, uri, body).timeout(timeout);
     } on TimeoutException {
       throw const ApiException('서버 응답이 지연되고 있어요. 다시 시도해 주세요.');
     } on IOException {
@@ -48,22 +60,31 @@ class ApiClient {
     }
   }
 
-  Future<Object?> _get(HttpClient client, Uri uri) async {
-    final request = await client.getUrl(uri);
+  Future<Object?> _request(
+    HttpClient client,
+    String method,
+    Uri uri,
+    Map<String, Object?>? body,
+  ) async {
+    final request = await client.openUrl(method, uri);
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final userId = testUserId;
-    if (userId != null) {
-      request.headers.set('X-User-Id', userId);
+    final token = accessToken;
+    if (token != null) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    }
+    if (body != null) {
+      request.headers.contentType = ContentType.json;
+      request.add(utf8.encode(jsonEncode(body)));
     }
 
     final response = await request.close();
     final statusCode = response.statusCode;
-    final body = await response.transform(utf8.decoder).join();
+    final responseBody = await response.transform(utf8.decoder).join();
     if (statusCode < 200 || statusCode >= 300) {
-      throw _readError(statusCode, body);
+      throw _readError(statusCode, responseBody);
     }
-    return body.trim().isEmpty ? null : jsonDecode(body);
+    return responseBody.trim().isEmpty ? null : jsonDecode(responseBody);
   }
 
   ApiException _readError(int statusCode, String body) {

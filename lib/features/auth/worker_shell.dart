@@ -15,7 +15,9 @@ import '../worker_home/worker_home_page.dart';
 import 'profile_page.dart';
 
 class WorkerShell extends StatefulWidget {
-  const WorkerShell({super.key});
+  const WorkerShell({super.key, this.accessToken});
+
+  final String? accessToken;
 
   @override
   State<WorkerShell> createState() => _WorkerShellState();
@@ -45,7 +47,9 @@ class _WorkerShellState extends State<WorkerShell> {
         _loadingReports = true;
         _reportError = null;
       });
-      final entries = await ReportListApi(ApiClient.fromConfig()).fetchAll();
+      final entries = await ReportListApi(
+        ApiClient.fromConfig(accessToken: widget.accessToken),
+      ).fetchAll();
       if (!mounted) return;
       setState(() => _remoteEntries = entries);
     } on ApiException catch (error) {
@@ -95,7 +99,7 @@ class _WorkerShellState extends State<WorkerShell> {
         MaterialPageRoute(
           builder: (_) => ApiReportDetailPage(
             reportId: entry.number,
-            client: ApiClient.fromConfig(),
+            client: ApiClient.fromConfig(accessToken: widget.accessToken),
           ),
         ),
       );
