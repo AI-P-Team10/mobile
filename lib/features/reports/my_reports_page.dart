@@ -32,7 +32,7 @@ class _MyReportsPageState extends State<MyReportsPage> {
     final colors = Theme.of(context).colorScheme;
     final empty = widget.entries.isEmpty;
     final results = widget.entries.where(
-      (entry) => _filter == null || entry.status == _filter,
+      (entry) => _filter == null || entry.status.group == _filter,
     );
     final descriptionStyle = AppTypography.regular.copyWith(
       fontSize: 13,
@@ -107,7 +107,7 @@ class _MyReportsPageState extends State<MyReportsPage> {
             children: [
               for (final (index, status) in <ReportListStatus?>[
                 null,
-                ...ReportListStatus.values,
+                ...ReportListStatus.groups,
               ].indexed) ...[
                 if (index > 0) const SizedBox(width: 6),
                 Expanded(
@@ -232,7 +232,7 @@ class _ReportListCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
-                        entry.status.label,
+                        entry.status.group.label,
                         style: AppTypography.bold.copyWith(
                           fontSize: 12,
                           color: entry.status.foreground,

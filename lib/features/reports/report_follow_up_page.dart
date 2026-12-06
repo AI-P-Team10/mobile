@@ -12,9 +12,14 @@ import 'report_back_button.dart';
 import 'report_follow_up_request.dart';
 
 class ReportFollowUpPage extends StatefulWidget {
-  const ReportFollowUpPage({super.key, required this.request});
+  const ReportFollowUpPage({
+    super.key,
+    required this.request,
+    this.canSubmit = true,
+  });
 
   final ReportFollowUpRequest request;
+  final bool canSubmit;
 
   @override
   State<ReportFollowUpPage> createState() => _ReportFollowUpPageState();
@@ -82,7 +87,7 @@ class _ReportFollowUpPageState extends State<ReportFollowUpPage> {
   }
 
   void _submit() {
-    if (_picking || _submitted) return;
+    if (!widget.canSubmit || _picking || _submitted) return;
     final description = _description.text.trim();
     if (_photo == null && description.isEmpty) {
       setState(() => _error = '추가 사진이나 설명을 입력해 주세요.');
@@ -220,9 +225,13 @@ class _ReportFollowUpPageState extends State<ReportFollowUpPage> {
                 Text(error, style: secondary.copyWith(color: colors.error)),
               ],
               const SizedBox(height: 20),
+              if (!widget.canSubmit) ...[
+                Text('서버 제출 기능을 준비 중이에요.', style: secondary),
+                const SizedBox(height: 8),
+              ],
               AppButton(
                 label: '추가 정보 보내기',
-                onPressed: _picking ? null : _submit,
+                onPressed: widget.canSubmit && !_picking ? _submit : null,
               ),
             ],
           ),

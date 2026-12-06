@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import 'report_back_button.dart';
+import 'report_detail_api.dart';
 import 'report_follow_up_page.dart';
 import 'report_follow_up_request.dart';
 import 'report_list_entry.dart';
@@ -138,6 +142,217 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
   }
 }
 
+class ApiReportDetailPage extends StatefulWidget {
+  const ApiReportDetailPage({
+    super.key,
+    required this.reportId,
+    required this.client,
+  });
+
+  final String reportId;
+  final ApiClient client;
+
+  @override
+  State<ApiReportDetailPage> createState() => _ApiReportDetailPageState();
+}
+
+class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
+  late final _api = ReportDetailApi(widget.client);
+  ReportDetailData? _detail;
+  List<ReportTimelineItem> _timeline = const [];
+  String? _error;
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool polling = false}) async {
+    if (_error != null) setState(() => _error = null);
+    try {
+      final detail = await _api.fetchDetail(widget.reportId);
+      if (!mounted) return;
+      final pending = detail.aiStatus == 'pending';
+      final timeline = polling && pending
+          ? _timeline
+          : await _api.fetchTimeline(widget.reportId);
+      if (!mounted) return;
+      setState(() {
+        _detail = detail;
+        _timeline = timeline;
+      });
+      if (pending) {
+        _pollTimer = Timer(
+          const Duration(seconds: 4),
+          () => _load(polling: true),
+        );
+      }
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = _detail;
+    final error = _error;
+    return Scaffold(
+      appBar: const WorkerAppBar(),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: ReportBackButton(),
+            ),
+            Text('제보 상세', style: AppTypography.bold.copyWith(fontSize: 27)),
+            if (error != null) ...[
+              const SizedBox(height: 16),
+              Text(error),
+              TextButton(onPressed: () => _load(), child: const Text('다시 시도')),
+            ],
+            if (detail != null) ..._reportContent(detail),
+            if (detail == null && error == null) ...[
+              const SizedBox(height: 24),
+              const Center(child: CircularProgressIndicator()),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _reportContent(ReportDetailData detail) {
+    final report = detail.report;
+    final received = formatReportTimestamp(report.receivedAt);
+    final foreground = Theme.of(context).colorScheme.onSurfaceVariant;
+    final secondary = AppTypography.regular.copyWith(
+      color: foreground,
+      fontSize: 13,
+    );
+    final request = report.hasPendingRequest
+        ? _timeline.where((event) => event.type == 'INFO_REQUESTED').lastOrNull
+        : null;
+    final requestMessage =
+        request?.detail ?? request?.title ?? '답변을 기다리는 요청이 있어요.';
+    final aiMessage = switch (detail.aiStatus) {
+      'pending' => 'AI가 보고서를 만드는 중이에요.',
+      'failed' => detail.aiError ?? 'AI 보고서를 생성하지 못했어요.',
+      'succeeded' => detail.aiSummary,
+      _ => null,
+    };
+
+    return [
+      const SizedBox(height: 6),
+      Text(
+        '${report.number} · ${received.date} ${received.time}',
+        style: secondary,
+      ),
+      const SizedBox(height: 8),
+      Text(report.title, style: AppTypography.bold.copyWith(fontSize: 17)),
+      const SizedBox(height: 4),
+      Text('${report.location} · ${report.status.label}', style: secondary),
+      const SizedBox(height: 20),
+      if (report.hasPendingRequest) ...[
+        _DetailSection(
+          title: '추가 정보 요청',
+          background: AppTheme.paleBlue,
+          children: [
+            Text(requestMessage, style: secondary),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                label: '추가 정보 보내기',
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ReportFollowUpPage(
+                      request: ReportFollowUpRequest(
+                        message: requestMessage,
+                        requestedAt: request?.at ?? report.receivedAt,
+                      ),
+                      canSubmit: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+      ],
+      if (aiMessage != null) ...[
+        _DetailSection(
+          title: detail.aiStatus == 'failed' ? 'AI 보고서 생성 실패' : 'AI 보고서',
+          children: [
+            if (detail.aiStatus == 'pending') ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: 8),
+            ],
+            Text(aiMessage, style: secondary),
+          ],
+        ),
+        const SizedBox(height: 14),
+      ],
+      _DetailSection(
+        title: '진행 타임라인',
+        children: [
+          if (_timeline.isEmpty) const Text('아직 진행 기록이 없어요.'),
+          for (final (index, event) in _timeline.indexed) ...[
+            _TimelineEvent(
+              hasPrevious: index > 0,
+              hasNext: index < _timeline.length - 1,
+              timestamp: formatReportTimestamp(event.at).time,
+              title: event.title,
+              description: event.detail ?? '',
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+}
+
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({
+    required this.title,
+    required this.children,
+    this.background = Colors.white,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(17),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFE5EAF1)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppTypography.bold.copyWith(fontSize: 18)),
+        const SizedBox(height: 12),
+        ...children,
+      ],
+    ),
+  );
+}
+
 class _ReceiptTimeline extends StatelessWidget {
   const _ReceiptTimeline({
     required this.receiptTime,
@@ -172,21 +387,23 @@ class _ReceiptTimeline extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           _TimelineEvent(
+            hasNext: request != null || response != null,
             timestamp: receiptTime,
             title: '제보 보고서 제출',
             description: '원본 사진 1장과 상황 설명을 보냈어요.',
           ),
           if (request case final pending?) ...[
-            const SizedBox(height: 16),
             _TimelineEvent(
+              hasPrevious: true,
+              hasNext: response != null,
               timestamp: formatReportTimestamp(pending.requestedAt).time,
               title: '관리자 추가 정보 요청',
               description: '관리자가 사진이나 추가 설명을 요청했어요.',
             ),
           ],
           if (response case final submitted?) ...[
-            const SizedBox(height: 16),
             _TimelineEvent(
+              hasPrevious: true,
               timestamp: formatReportTimestamp(submitted.submittedAt).time,
               title: '추가 정보 제출',
               description: [
@@ -206,53 +423,79 @@ class _TimelineEvent extends StatelessWidget {
     required this.timestamp,
     required this.title,
     required this.description,
+    this.hasPrevious = false,
+    this.hasNext = false,
   });
 
   final String timestamp;
   final String title;
   final String description;
+  final bool hasPrevious;
+  final bool hasNext;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    const dotOffset = 5.0;
+    const dotSize = 12.0;
+    const lineWidth = 2.0;
+    const dotCenter = dotOffset + dotSize / 2;
+
+    return Stack(
       children: [
+        if (hasPrevious || hasNext)
+          Positioned(
+            left: (dotSize - lineWidth) / 2,
+            top: hasPrevious ? 0 : dotCenter,
+            bottom: hasNext ? 0 : null,
+            height: hasNext ? null : dotCenter,
+            width: lineWidth,
+            child: const ColoredBox(color: Color(0xFFDDE4ED)),
+          ),
         Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: SvgPicture.asset(
-            'assets/images/report_timeline_dot.svg',
-            width: 12,
-            height: 12,
-            excludeFromSemantics: true,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          timestamp,
-          style: AppTypography.bold.copyWith(
-            color: ReportListStatus.unreviewed.foreground,
-            fontSize: 13,
-          ),
-        ),
-        const SizedBox(width: 24),
-        Expanded(
-          child: Column(
+          padding: EdgeInsets.only(bottom: hasNext ? 16 : 0),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: AppTypography.bold.copyWith(
-                  color: colors.onSurface,
-                  fontSize: 15,
+              Padding(
+                padding: const EdgeInsets.only(top: dotOffset),
+                child: SvgPicture.asset(
+                  'assets/images/report_timeline_dot.svg',
+                  width: dotSize,
+                  height: dotSize,
+                  excludeFromSemantics: true,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(width: 10),
               Text(
-                description,
-                style: AppTypography.regular.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontSize: 12,
+                timestamp,
+                style: AppTypography.bold.copyWith(
+                  color: ReportListStatus.unreviewed.foreground,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.bold.copyWith(
+                        color: colors.onSurface,
+                        fontSize: 15,
+                      ),
+                    ),
+                    if (description.isNotEmpty) const SizedBox(height: 5),
+                    if (description.isNotEmpty)
+                      Text(
+                        description,
+                        style: AppTypography.regular.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],

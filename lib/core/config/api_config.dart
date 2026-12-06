@@ -1,5 +1,11 @@
 abstract final class ApiConfig {
   static const _baseUrl = String.fromEnvironment('API_BASE_URL');
+  static const _testUserId = String.fromEnvironment('API_TEST_USER_ID');
+
+  static String? get testUserId {
+    final value = _testUserId.trim();
+    return value.isEmpty ? null : value;
+  }
 
   static Uri? get baseUri {
     final value = _baseUrl.trim();
