@@ -4,10 +4,15 @@ import '../../core/theme/app_theme.dart';
 
 enum ReportListStatus {
   unreviewed('미확인', Color(0xFF1B64DA), AppTheme.paleBlue),
+  reviewing('검토 중', Color(0xFFA65E17), Color(0xFFFFF4E6)),
   inProgress('처리 중', Color(0xFFA65E17), Color(0xFFFFF4E6)),
   completed('완료', Color(0xFF087E64), Color(0xFFE8F8F3));
 
   const ReportListStatus(this.label, this.foreground, this.background);
+
+  static const groups = [unreviewed, inProgress, completed];
+
+  ReportListStatus get group => this == reviewing ? inProgress : this;
 
   final String label;
   final Color foreground;

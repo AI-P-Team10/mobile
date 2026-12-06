@@ -30,7 +30,11 @@ class WorkerHomePage extends StatelessWidget {
     final counts = <ReportListStatus, int>{};
     ReportListEntry? latest;
     for (final entry in entries) {
-      counts.update(entry.status, (count) => count + 1, ifAbsent: () => 1);
+      counts.update(
+        entry.status.group,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
       if (latest == null || entry.receivedAt.isAfter(latest.receivedAt)) {
         latest = entry;
       }
@@ -65,7 +69,7 @@ class WorkerHomePage extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            for (final (index, status) in ReportListStatus.values.indexed) ...[
+            for (final (index, status) in ReportListStatus.groups.indexed) ...[
               if (index > 0)
                 Icon(
                   Icons.chevron_right,
@@ -279,7 +283,7 @@ class _StatusCard extends StatelessWidget {
         children: [
           Text(switch (status) {
             ReportListStatus.unreviewed => status.label,
-            ReportListStatus.inProgress => '처리중',
+            ReportListStatus.reviewing || ReportListStatus.inProgress => '처리중',
             ReportListStatus.completed => '처리완료',
           }, style: style.copyWith(fontSize: 16)),
           Text('$count건', style: style.copyWith(fontSize: 27)),

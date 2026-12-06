@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/api_config.dart';
+import '../../core/network/api_client.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import '../reports/my_reports_page.dart';
 import '../reports/report_create_page.dart';
 import '../reports/report_detail_page.dart';
 import '../reports/report_follow_up_request.dart';
+import '../reports/report_list_api.dart';
 import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
 import '../reports/submitted_report.dart';
@@ -23,6 +26,40 @@ class _WorkerShellState extends State<WorkerShell> {
   final _submittedReports = <SubmittedReport>[];
   final _followUpRequests = <String, ReportFollowUpRequest>{};
   final _followUpResponses = <String, ReportFollowUpResponse>{};
+
+  List<ReportListEntry> _remoteEntries = const [];
+  bool _loadingReports = false;
+  String? _reportError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReports();
+  }
+
+  Future<void> _loadReports() async {
+    try {
+      final baseUri = ApiConfig.baseUri;
+      if (baseUri == null) return;
+      setState(() {
+        _loadingReports = true;
+        _reportError = null;
+      });
+      final entries = await ReportListApi(ApiClient.fromConfig()).fetchAll();
+      if (!mounted) return;
+      setState(() => _remoteEntries = entries);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _reportError = error.message);
+    } on FormatException {
+      if (!mounted) return;
+      setState(() => _reportError = 'API 서버 주소 설정을 확인해 주세요.');
+    } finally {
+      if (mounted && _loadingReports) {
+        setState(() => _loadingReports = false);
+      }
+    }
+  }
 
   void _recordSubmission(SubmittedReport report) {
     if (!mounted) return;
@@ -50,9 +87,16 @@ class _WorkerShellState extends State<WorkerShell> {
   }
 
   void _openReport(ReportListEntry entry) {
-    final report = _submittedReports.firstWhere(
+    final index = _submittedReports.indexWhere(
       (report) => report.number == entry.number,
     );
+    if (index < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('서버 제보 상세는 다음 연동에서 확인할 수 있어요.')),
+      );
+      return;
+    }
+    final report = _submittedReports[index];
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => ReportDetailPage(
@@ -88,14 +132,33 @@ class _WorkerShellState extends State<WorkerShell> {
   @override
   Widget build(BuildContext context) {
     final entries = [
+      ..._remoteEntries,
       for (final report in _submittedReports) _listEntry(report),
-    ];
+    ]..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
 
     return Scaffold(
       appBar: const WorkerAppBar(),
       body: SafeArea(
         child: switch (_selectedTab) {
           2 => const ProfilePage(),
+          _ when _loadingReports => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          _ when _reportError != null => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_reportError!, textAlign: TextAlign.center),
+                  TextButton(
+                    onPressed: _loadReports,
+                    child: const Text('다시 시도'),
+                  ),
+                ],
+              ),
+            ),
+          ),
           1 => MyReportsPage(
             entries: entries,
             onCreateReport: _createReport,
