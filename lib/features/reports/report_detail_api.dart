@@ -16,6 +16,7 @@ typedef ReportTimelineItem = ({
   int? infoRequestId,
   bool hasOriginalSubmission,
   int? infoResponseId,
+  int? aiReportVersion,
 });
 
 class ReportDetailApi {
@@ -80,6 +81,12 @@ class ReportDetailApi {
           hasOriginalSubmission: switch (item['ref']) {
             {'kind': 'submission'} => true,
             _ => false,
+          },
+          aiReportVersion: switch (item['ref']) {
+            {'kind': 'ai_report', 'version': final int version}
+                when version > 0 =>
+              version,
+            _ => null,
           },
           infoResponseId: switch (item['ref']) {
             {'kind': 'info_response', 'id': final int id} => id,

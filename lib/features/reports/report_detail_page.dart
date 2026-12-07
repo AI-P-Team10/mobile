@@ -8,6 +8,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/worker_app_bar.dart';
+import 'ai_report_api.dart';
+import 'ai_report_sheet.dart';
 import 'report_back_button.dart';
 import 'report_detail_api.dart';
 import 'report_follow_up_api.dart';
@@ -258,7 +260,15 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
     );
   }
 
-  VoidCallback? _submissionAction(ReportTimelineItem event) {
+  VoidCallback? _timelineAction(ReportTimelineItem event) {
+    if (event.aiReportVersion case final version?) {
+      return () => _showDetailSheet(
+        (_) => AiReportSheet(
+          load: () =>
+              AiReportApi(widget.client).fetchVersion(widget.reportId, version),
+        ),
+      );
+    }
     final api = ReportSubmissionApi(widget.client);
     if (event.hasOriginalSubmission) {
       return () =>
@@ -272,6 +282,10 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
   }
 
   void _showSubmission(String title, Future<ReportSubmission> Function() load) {
+    _showDetailSheet((_) => ReportSubmissionSheet(title: title, load: load));
+  }
+
+  void _showDetailSheet(WidgetBuilder builder) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -280,7 +294,7 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
-      builder: (_) => ReportSubmissionSheet(title: title, load: load),
+      builder: builder,
     );
   }
 
@@ -363,7 +377,7 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
               timestamp: formatReportTimestamp(event.at).time,
               title: event.title,
               description: event.detail ?? '',
-              onTap: _submissionAction(event),
+              onTap: _timelineAction(event),
             ),
           ],
         ],
