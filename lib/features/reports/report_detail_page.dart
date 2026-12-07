@@ -165,6 +165,10 @@ class ApiReportDetailPage extends StatefulWidget {
 
 class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
   late final _api = ReportDetailApi(widget.client);
+  late final Future<ReportSubmission> _originalSubmission = _fetchOriginal();
+
+  Future<ReportSubmission> _fetchOriginal() =>
+      ReportSubmissionApi(widget.client).fetchOriginal(widget.reportId);
   ReportDetailData? _detail;
   List<ReportTimelineItem> _timeline = const [];
   String? _error;
@@ -329,7 +333,18 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
         style: secondary,
       ),
       const SizedBox(height: 8),
-      Text(report.title, style: AppTypography.bold.copyWith(fontSize: 17)),
+      if (detail.aiStatus != 'succeeded' &&
+          (report.title.trimRight().endsWith('…') ||
+              report.title.trimRight().endsWith('...')))
+        FutureBuilder<ReportSubmission>(
+          future: _originalSubmission,
+          builder: (context, snapshot) => Text(
+            snapshot.data?.description ?? report.title,
+            style: AppTypography.bold.copyWith(fontSize: 17),
+          ),
+        )
+      else
+        Text(report.title, style: AppTypography.bold.copyWith(fontSize: 17)),
       const SizedBox(height: 4),
       Text('${report.location} · ${report.status.label}', style: secondary),
       const SizedBox(height: 20),
