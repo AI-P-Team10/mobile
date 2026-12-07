@@ -14,6 +14,8 @@ import 'report_follow_up_api.dart';
 import 'report_follow_up_page.dart';
 import 'report_follow_up_request.dart';
 import 'report_list_entry.dart';
+import 'report_submission_api.dart';
+import 'report_submission_sheet.dart';
 import 'submitted_report.dart';
 
 class ReportDetailPage extends StatefulWidget {
@@ -256,6 +258,32 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
     );
   }
 
+  VoidCallback? _submissionAction(ReportTimelineItem event) {
+    final api = ReportSubmissionApi(widget.client);
+    if (event.hasOriginalSubmission) {
+      return () =>
+          _showSubmission('제출 보고서', () => api.fetchOriginal(widget.reportId));
+    }
+    if (event.infoResponseId case final responseId?) {
+      return () =>
+          _showSubmission('추가 제출 내용', () => api.fetchResponse(responseId));
+    }
+    return null;
+  }
+
+  void _showSubmission(String title, Future<ReportSubmission> Function() load) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
+      builder: (_) => ReportSubmissionSheet(title: title, load: load),
+    );
+  }
+
   List<Widget> _reportContent(ReportDetailData detail) {
     final report = detail.report;
     final received = formatReportTimestamp(report.receivedAt);
@@ -335,6 +363,7 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
               timestamp: formatReportTimestamp(event.at).time,
               title: event.title,
               description: event.detail ?? '',
+              onTap: _submissionAction(event),
             ),
           ],
         ],
@@ -522,6 +551,7 @@ class _TimelineEvent extends StatelessWidget {
     required this.description,
     this.hasPrevious = false,
     this.hasNext = false,
+    this.onTap,
   });
 
   final String timestamp;
@@ -529,6 +559,7 @@ class _TimelineEvent extends StatelessWidget {
   final String description;
   final bool hasPrevious;
   final bool hasNext;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -538,7 +569,7 @@ class _TimelineEvent extends StatelessWidget {
     const lineWidth = 2.0;
     const dotCenter = dotOffset + dotSize / 2;
 
-    return Stack(
+    final row = Stack(
       children: [
         if (hasPrevious || hasNext)
           Positioned(
@@ -595,10 +626,17 @@ class _TimelineEvent extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
             ],
           ),
         ),
       ],
     );
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
 }
