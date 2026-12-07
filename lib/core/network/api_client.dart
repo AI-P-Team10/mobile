@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
+
 import '../config/api_config.dart';
 
 class ApiClient {
@@ -33,13 +35,43 @@ class ApiClient {
   Future<Object?> postJson(
     List<String> pathSegments,
     Map<String, Object?> body,
-  ) => _send('POST', pathSegments, body: body);
+  ) => _send(
+    'POST',
+    pathSegments,
+    writeBody: (request) async {
+      request.headers.contentType = ContentType.json;
+      request.add(utf8.encode(jsonEncode(body)));
+    },
+  );
+
+  Future<Object?> postFile(
+    List<String> pathSegments, {
+    required String field,
+    required String filename,
+    required List<int> bytes,
+  }) => _send(
+    'POST',
+    pathSegments,
+    writeBody: (request) async {
+      final multipart = http.MultipartRequest('POST', request.uri)
+        ..files.add(
+          http.MultipartFile.fromBytes(field, bytes, filename: filename),
+        );
+      final stream = multipart.finalize();
+      request.headers.set(
+        HttpHeaders.contentTypeHeader,
+        multipart.headers[HttpHeaders.contentTypeHeader]!,
+      );
+      request.contentLength = multipart.contentLength;
+      await request.addStream(stream);
+    },
+  );
 
   Future<Object?> _send(
     String method,
     List<String> pathSegments, {
     Map<String, String>? queryParameters,
-    Map<String, Object?>? body,
+    Future<void> Function(HttpClientRequest)? writeBody,
   }) async {
     final uri = baseUri.replace(
       pathSegments: [
@@ -50,7 +82,7 @@ class ApiClient {
     );
     final client = HttpClient();
     try {
-      return await _request(client, method, uri, body).timeout(timeout);
+      return await _request(client, method, uri, writeBody).timeout(timeout);
     } on TimeoutException {
       throw const ApiException('서버 응답이 지연되고 있어요. 다시 시도해 주세요.');
     } on IOException {
@@ -66,7 +98,7 @@ class ApiClient {
     HttpClient client,
     String method,
     Uri uri,
-    Map<String, Object?>? body,
+    Future<void> Function(HttpClientRequest)? writeBody,
   ) async {
     final request = await client.openUrl(method, uri);
     request.followRedirects = false;
@@ -75,10 +107,7 @@ class ApiClient {
     if (token != null) {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
     }
-    if (body != null) {
-      request.headers.contentType = ContentType.json;
-      request.add(utf8.encode(jsonEncode(body)));
-    }
+    if (writeBody != null) await writeBody(request);
 
     final response = await request.close();
     final statusCode = response.statusCode;
