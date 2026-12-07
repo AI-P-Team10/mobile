@@ -12,6 +12,7 @@ import '../reports/report_follow_up_request.dart';
 import '../reports/report_list_api.dart';
 import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
+import '../reports/report_submit_api.dart';
 import '../reports/submitted_report.dart';
 import '../worker_home/worker_home_page.dart';
 import 'auth_api.dart';
@@ -133,7 +134,7 @@ class _WorkerShellState extends State<WorkerShell> {
   }
 
   void _recordSubmission(SubmittedReport report) {
-    if (!mounted) return;
+    if (!mounted || _apiClient != null) return;
     setState(() {
       if (_submittedReports.isEmpty) {
         _followUpRequests[report.number] = ReportFollowUpRequest(
@@ -146,15 +147,21 @@ class _WorkerShellState extends State<WorkerShell> {
   }
 
   Future<void> _createReport() async {
+    final client = _apiClient;
+    final submission = client == null ? null : ReportSubmitApi(client);
     final destination = await Navigator.of(context).push<ReportDestination>(
       MaterialPageRoute(
-        builder: (_) => ReportCreatePage(onSubmitted: _recordSubmission),
+        builder: (_) => ReportCreatePage(
+          onSubmitted: _recordSubmission,
+          sendReport: submission?.submit,
+        ),
       ),
     );
     if (!mounted || destination == null) return;
     setState(
       () => _selectedTab = destination == ReportDestination.myReports ? 1 : 0,
     );
+    if (submission != null) await _loadReports();
   }
 
   void _openReport(ReportListEntry entry) {

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_typography.dart';
 
 import 'package:flutter/material.dart';
@@ -38,7 +39,7 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
   static const _demoFailures = int.fromEnvironment('DEMO_REPORT_FAILURES');
   int _attempts = 0;
   bool _sending = false;
-  bool _failed = false;
+  String? _failureMessage;
   SubmittedReport? _receipt;
 
   Future<SubmittedReport> _sendDemo(SubmittedReport report) async {
@@ -64,10 +65,12 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
     final SubmittedReport receipt;
     try {
       receipt = await (widget.sendReport ?? _sendDemo)(report);
-    } on Exception {
+    } on Exception catch (error) {
       if (!mounted) return;
       setState(() {
-        _failed = true;
+        _failureMessage = error is ApiException
+            ? error.message
+            : '연결 상태를 확인한 뒤 다시 시도해주세요.';
         _sending = false;
       });
       return;
@@ -89,7 +92,9 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
     final theme = Theme.of(context);
     final receipt = _receipt;
     final number = receipt?.number;
-    if (_failed && receipt == null) {
+    final isDemo = widget.sendReport == null;
+    final failure = _failureMessage;
+    if (failure != null && receipt == null) {
       return PopScope(
         canPop: !_sending,
         child: ReportRetryPage(
@@ -97,6 +102,7 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
           location: widget.location,
           onRetry: _submit,
           isSending: _sending,
+          failureMessage: failure,
         ),
       );
     }
@@ -134,7 +140,11 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                 ),
                 const SizedBox(height: 9),
                 Text(
-                  number == null ? '작성한 내용을 확인하고 제출해주세요.' : '데모 접수 결과입니다.',
+                  number == null
+                      ? '작성한 내용을 확인하고 제출해주세요.'
+                      : isDemo
+                      ? '데모 접수 결과입니다.'
+                      : '관리자가 제보 내용을 확인할 예정이에요.',
                   style: AppTypography.regular.copyWith(
                     fontSize: 13,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -164,7 +174,7 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '임시 접수 번호 / $number',
+                                    '${isDemo ? '임시 접수 번호' : '접수 번호'} / $number',
                                     textAlign: TextAlign.center,
                                     style: AppTypography.bold.copyWith(
                                       color: blue,
@@ -204,11 +214,16 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                     style: secondaryStyle,
                   ),
                 ] else ...[
-                  _ReportCard(title: '현재 상태', detail: '데모 접수 완료\n$location'),
+                  _ReportCard(
+                    title: '현재 상태',
+                    detail: '${isDemo ? '데모 접수 완료' : '접수 완료'}\n$location',
+                  ),
                   const SizedBox(height: 10),
-                  const _ReportCard(
+                  _ReportCard(
                     title: '제보 및 처리 이력',
-                    detail: '내 제보에서 이번에 접수한 데모 제보를 확인할 수 있어요.',
+                    detail: isDemo
+                        ? '내 제보에서 이번에 접수한 데모 제보를 확인할 수 있어요.'
+                        : '내 제보에서 접수한 제보의 진행 상황을 확인할 수 있어요.',
                     highlighted: true,
                   ),
                   const SizedBox(height: 14),
