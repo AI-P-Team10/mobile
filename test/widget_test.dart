@@ -218,7 +218,7 @@ void main() {
     await tapButton('작성 내용 확인');
     await tapButton('제보 제출');
     expect(find.text('제보가 접수됐어요'), findsOneWidget);
-    expect(find.textContaining('임시 접수 번호 / R-'), findsOneWidget);
+    expect(find.textContaining('접수 번호 R-'), findsOneWidget);
     await tapButton('홈으로');
     expect(find.text('1건'), findsOneWidget);
     expect(find.text('0건'), findsNWidgets(2));
