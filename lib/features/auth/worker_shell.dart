@@ -14,6 +14,7 @@ import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
 import '../reports/report_submit_api.dart';
 import '../reports/submitted_report.dart';
+import '../worker_home/worker_home_api.dart';
 import '../worker_home/worker_home_page.dart';
 import 'auth_api.dart';
 import 'auth_session_store.dart';
@@ -39,6 +40,9 @@ class _WorkerShellState extends State<WorkerShell> {
   List<ReportListEntry> _remoteEntries = const [];
   bool _loadingReports = false;
   String? _reportError;
+  WorkerHomeSummary? _homeSummary;
+  bool _loadingHomeSummary = false;
+  String? _homeSummaryError;
   bool _endingSession = false;
 
   late final ApiClient? _apiClient = _createApiClient();
@@ -110,6 +114,7 @@ class _WorkerShellState extends State<WorkerShell> {
   }
 
   Future<void> _loadReports() async {
+    if (_loadingReports) return;
     try {
       final client = _apiClient;
       if (client == null) return;
@@ -117,9 +122,8 @@ class _WorkerShellState extends State<WorkerShell> {
         _loadingReports = true;
         _reportError = null;
       });
-      final entries = await ReportListApi(client).fetchAll();
-      if (!mounted) return;
-      setState(() => _remoteEntries = entries);
+      if (!_loadingHomeSummary) unawaited(_loadHomeSummary(client));
+      await _loadReportList(client);
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _reportError = error.message);
@@ -130,6 +134,26 @@ class _WorkerShellState extends State<WorkerShell> {
       if (mounted && _loadingReports) {
         setState(() => _loadingReports = false);
       }
+    }
+  }
+
+  Future<void> _loadReportList(ApiClient client) async {
+    final entries = await ReportListApi(client).fetchAll();
+    if (mounted) setState(() => _remoteEntries = entries);
+  }
+
+  Future<void> _loadHomeSummary(ApiClient client) async {
+    setState(() {
+      _loadingHomeSummary = true;
+      _homeSummaryError = null;
+    });
+    try {
+      final summary = await WorkerHomeApi(client).fetchSummary();
+      if (mounted) setState(() => _homeSummary = summary);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _homeSummaryError = error.message);
+    } finally {
+      if (mounted) setState(() => _loadingHomeSummary = false);
     }
   }
 
@@ -220,21 +244,25 @@ class _WorkerShellState extends State<WorkerShell> {
       for (final report in _submittedReports) _listEntry(report),
     ]..sort((a, b) => b.receivedAt.compareTo(a.receivedAt));
 
+    final error =
+        _reportError ?? (_selectedTab == 0 ? _homeSummaryError : null);
+
     return Scaffold(
       appBar: const WorkerAppBar(),
       body: SafeArea(
         child: switch (_selectedTab) {
-          2 => ProfilePage(onSignOut: _endSession),
-          _ when _loadingReports => const Center(
-            child: CircularProgressIndicator(),
-          ),
-          _ when _reportError != null => Center(
+          2 => ProfilePage(client: _apiClient, onSignOut: _endSession),
+          _
+              when _loadingReports ||
+                  (_selectedTab == 0 && _loadingHomeSummary) =>
+            const Center(child: CircularProgressIndicator()),
+          _ when error != null => Center(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_reportError!, textAlign: TextAlign.center),
+                  Text(error, textAlign: TextAlign.center),
                   TextButton(
                     onPressed: _loadReports,
                     child: const Text('다시 시도'),
@@ -250,6 +278,7 @@ class _WorkerShellState extends State<WorkerShell> {
           ),
           _ => WorkerHomePage(
             entries: entries,
+            summary: _homeSummary,
             onCreateReport: _createReport,
             onOpenReport: _openReport,
           ),

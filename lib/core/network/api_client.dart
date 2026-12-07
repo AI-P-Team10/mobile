@@ -35,8 +35,19 @@ class ApiClient {
   Future<Object?> postJson(
     List<String> pathSegments,
     Map<String, Object?> body,
+  ) => _sendJson('POST', pathSegments, body);
+
+  Future<Object?> patchJson(
+    List<String> pathSegments,
+    Map<String, Object?> body,
+  ) => _sendJson('PATCH', pathSegments, body);
+
+  Future<Object?> _sendJson(
+    String method,
+    List<String> pathSegments,
+    Map<String, Object?> body,
   ) => _send(
-    'POST',
+    method,
     pathSegments,
     writeBody: (request) async {
       request.headers.contentType = ContentType.json;
