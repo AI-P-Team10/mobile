@@ -13,6 +13,7 @@ typedef ReportTimelineItem = ({
   String type,
   String title,
   String? detail,
+  int? infoRequestId,
 });
 
 class ReportDetailApi {
@@ -74,6 +75,10 @@ class ReportDetailApi {
           type: type,
           title: title,
           detail: _text(item['detail']),
+          infoRequestId: switch (item['ref']) {
+            {'kind': 'info_request', 'id': final int id} => id,
+            _ => null,
+          },
         );
       }
     }

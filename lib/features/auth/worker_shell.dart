@@ -171,8 +171,11 @@ class _WorkerShellState extends State<WorkerShell> {
     if (index < 0) {
       Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) =>
-              ApiReportDetailPage(reportId: entry.number, client: _apiClient!),
+          builder: (_) => ApiReportDetailPage(
+            reportId: entry.number,
+            client: _apiClient!,
+            onFollowUpSubmitted: () => unawaited(_loadReports()),
+          ),
         ),
       );
       return;

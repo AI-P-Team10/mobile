@@ -10,6 +10,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import 'report_back_button.dart';
 import 'report_detail_api.dart';
+import 'report_follow_up_api.dart';
 import 'report_follow_up_page.dart';
 import 'report_follow_up_request.dart';
 import 'report_list_entry.dart';
@@ -147,10 +148,12 @@ class ApiReportDetailPage extends StatefulWidget {
     super.key,
     required this.reportId,
     required this.client,
+    required this.onFollowUpSubmitted,
   });
 
   final String reportId;
   final ApiClient client;
+  final VoidCallback onFollowUpSubmitted;
 
   @override
   State<ApiReportDetailPage> createState() => _ApiReportDetailPageState();
@@ -162,6 +165,8 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
   List<ReportTimelineItem> _timeline = const [];
   String? _error;
   Timer? _pollTimer;
+  int _loadVersion = 0;
+  int? _submittedRequestId;
 
   @override
   void initState() {
@@ -176,15 +181,17 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
   }
 
   Future<void> _load({bool polling = false}) async {
+    final version = ++_loadVersion;
+    _pollTimer?.cancel();
     if (_error != null) setState(() => _error = null);
     try {
       final detail = await _api.fetchDetail(widget.reportId);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       final pending = detail.aiStatus == 'pending';
       final timeline = polling && pending
           ? _timeline
           : await _api.fetchTimeline(widget.reportId);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _detail = detail;
         _timeline = timeline;
@@ -196,8 +203,25 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
         );
       }
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted && version == _loadVersion) {
+        setState(() => _error = error.message);
+      }
     }
+  }
+
+  Future<void> _openRemoteFollowUp(int requestId) async {
+    final response = await Navigator.of(context).push<ReportFollowUpResponse>(
+      MaterialPageRoute(
+        builder: (_) => _RemoteFollowUpPage(
+          reportId: widget.reportId,
+          api: ReportFollowUpApi(widget.client, requestId),
+        ),
+      ),
+    );
+    if (!mounted || response == null) return;
+    setState(() => _submittedRequestId = requestId);
+    widget.onFollowUpSubmitted();
+    await _load();
   }
 
   @override
@@ -243,6 +267,10 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
     final request = report.hasPendingRequest
         ? _timeline.where((event) => event.type == 'INFO_REQUESTED').lastOrNull
         : null;
+    final requestId = request?.infoRequestId;
+    final waitingForReply =
+        report.hasPendingRequest &&
+        (_submittedRequestId == null || requestId != _submittedRequestId);
     final requestMessage =
         request?.detail ?? request?.title ?? '답변을 기다리는 요청이 있어요.';
     final aiMessage = switch (detail.aiStatus) {
@@ -263,7 +291,7 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
       const SizedBox(height: 4),
       Text('${report.location} · ${report.status.label}', style: secondary),
       const SizedBox(height: 20),
-      if (report.hasPendingRequest) ...[
+      if (waitingForReply) ...[
         _DetailSection(
           title: '추가 정보 요청',
           background: AppTheme.paleBlue,
@@ -274,17 +302,9 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
               width: double.infinity,
               child: AppButton(
                 label: '추가 정보 보내기',
-                onPressed: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => ReportFollowUpPage(
-                      request: ReportFollowUpRequest(
-                        message: requestMessage,
-                        requestedAt: request?.at ?? report.receivedAt,
-                      ),
-                      canSubmit: false,
-                    ),
-                  ),
-                ),
+                onPressed: requestId == null
+                    ? null
+                    : () => _openRemoteFollowUp(requestId),
               ),
             ),
           ],
@@ -320,6 +340,83 @@ class _ApiReportDetailPageState extends State<ApiReportDetailPage> {
         ],
       ),
     ];
+  }
+}
+
+class _RemoteFollowUpPage extends StatefulWidget {
+  const _RemoteFollowUpPage({required this.reportId, required this.api});
+
+  final String reportId;
+  final ReportFollowUpApi api;
+
+  @override
+  State<_RemoteFollowUpPage> createState() => _RemoteFollowUpPageState();
+}
+
+class _RemoteFollowUpPageState extends State<_RemoteFollowUpPage> {
+  late Future<ReportFollowUpRequest> _request = _fetch();
+
+  Future<ReportFollowUpRequest> _fetch() =>
+      widget.api.fetchOpenRequest(widget.reportId);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<ReportFollowUpRequest>(
+      future: _request,
+      builder: (context, snapshot) {
+        final request = snapshot.data;
+        if (snapshot.connectionState == ConnectionState.done &&
+            request != null) {
+          return ReportFollowUpPage(
+            request: request,
+            sendResponse: widget.api.submit,
+          );
+        }
+        final error = snapshot.connectionState == ConnectionState.done
+            ? snapshot.error
+            : null;
+        return Scaffold(
+          appBar: const WorkerAppBar(),
+          body: SafeArea(
+            child: Column(
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: ReportBackButton(),
+                ),
+                Expanded(
+                  child: Center(
+                    child: error == null
+                        ? const CircularProgressIndicator()
+                        : Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  error is ApiException
+                                      ? error.message
+                                      : '추가 정보 요청을 불러오지 못했어요.',
+                                  textAlign: TextAlign.center,
+                                ),
+                                if (error is! ApiException ||
+                                    error.statusCode != 409)
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(() => _request = _fetch()),
+                                    child: const Text('다시 시도'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
