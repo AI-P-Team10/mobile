@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../core/config/api_config.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_button.dart';
-import 'auth_session_store.dart';
-import 'demo_auth.dart';
-import 'login_page.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, required this.onSignOut});
+
+  final Future<bool> Function() onSignOut;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -21,33 +19,13 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _signOut() async {
     if (_isSigningOut) return;
     setState(() => _isSigningOut = true);
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    var signedOut = false;
-    try {
-      final baseUri = ApiConfig.baseUri;
-      if (baseUri == null) {
-        signedOut = await DemoAuth.signOut();
-      } else {
-        await AuthSessionStore(baseUri).clear();
-        signedOut = true;
-      }
-    } on Exception {
-      // Keep the current session if storage could not be cleared.
-    }
-
-    if (signedOut && navigator.mounted) {
-      navigator.pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const LoginPage()),
-        (_) => false,
-      );
-      return;
-    }
+    final signedOut = await widget.onSignOut();
+    if (signedOut) return;
     if (!mounted) return;
     setState(() => _isSigningOut = false);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('로그아웃하지 못했습니다. 다시 시도해 주세요.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('로그아웃하지 못했습니다. 다시 시도해 주세요.')));
   }
 
   @override

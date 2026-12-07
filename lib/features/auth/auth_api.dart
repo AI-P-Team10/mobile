@@ -5,6 +5,10 @@ class AuthApi {
 
   final ApiClient client;
 
+  Future<void> signOut() async {
+    await client.postJson(['auth', 'logout'], const {});
+  }
+
   Future<String> signIn(String email, String password) async {
     final response = await client.postJson(
       ['auth', 'login'],

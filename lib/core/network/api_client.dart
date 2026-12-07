@@ -8,6 +8,7 @@ class ApiClient {
   const ApiClient({
     required this.baseUri,
     this.accessToken,
+    this.onUnauthorized,
     this.timeout = const Duration(seconds: 15),
   });
 
@@ -21,6 +22,7 @@ class ApiClient {
 
   final Uri baseUri;
   final String? accessToken;
+  final void Function()? onUnauthorized;
   final Duration timeout;
 
   Future<Object?> getJson(
@@ -80,6 +82,9 @@ class ApiClient {
 
     final response = await request.close();
     final statusCode = response.statusCode;
+    if (statusCode == HttpStatus.unauthorized && token != null) {
+      onUnauthorized?.call();
+    }
     final responseBody = await response.transform(utf8.decoder).join();
     if (statusCode < 200 || statusCode >= 300) {
       throw _readError(statusCode, responseBody);
