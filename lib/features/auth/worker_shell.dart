@@ -251,7 +251,7 @@ class _WorkerShellState extends State<WorkerShell> {
       appBar: const WorkerAppBar(),
       body: SafeArea(
         child: switch (_selectedTab) {
-          2 => ProfilePage(onSignOut: _endSession),
+          2 => ProfilePage(client: _apiClient, onSignOut: _endSession),
           _
               when _loadingReports ||
                   (_selectedTab == 0 && _loadingHomeSummary) =>
