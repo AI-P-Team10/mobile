@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/api_config.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/worker_app_bar.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 
+import 'auth_api.dart';
+import 'auth_session_store.dart';
 import 'demo_auth.dart';
 import 'worker_shell.dart';
 
@@ -35,10 +39,25 @@ class _LoginPageState extends State<LoginPage> {
 
     FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
-    final error = await DemoAuth.signIn(
-      _emailController.text.trim(),
-      _passwordController.text,
-    );
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    String? token;
+    String? error;
+    try {
+      if (ApiConfig.hasServer) {
+        final client = ApiClient.fromConfig();
+        token = await AuthApi(client).signIn(email, password);
+        await AuthSessionStore(client.baseUri).save(token);
+      } else {
+        error = await DemoAuth.signIn(email, password);
+      }
+    } on ApiException catch (exception) {
+      error = exception.message;
+    } on FormatException {
+      error = 'API 서버 주소 설정을 확인해 주세요.';
+    } on Exception {
+      error = '로그인 상태를 저장하지 못했어요. 다시 시도해 주세요.';
+    }
     if (!mounted) return;
 
     if (error != null) {
@@ -51,7 +70,7 @@ class _LoginPageState extends State<LoginPage> {
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const WorkerShell()),
+      MaterialPageRoute<void>(builder: (_) => WorkerShell(accessToken: token)),
     );
   }
 

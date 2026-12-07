@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/config/api_config.dart';
@@ -12,10 +14,16 @@ import '../reports/report_list_entry.dart';
 import '../reports/report_review_page.dart';
 import '../reports/submitted_report.dart';
 import '../worker_home/worker_home_page.dart';
+import 'auth_api.dart';
+import 'auth_session_store.dart';
+import 'demo_auth.dart';
+import 'login_page.dart';
 import 'profile_page.dart';
 
 class WorkerShell extends StatefulWidget {
-  const WorkerShell({super.key});
+  const WorkerShell({super.key, this.accessToken});
+
+  final String? accessToken;
 
   @override
   State<WorkerShell> createState() => _WorkerShellState();
@@ -30,6 +38,69 @@ class _WorkerShellState extends State<WorkerShell> {
   List<ReportListEntry> _remoteEntries = const [];
   bool _loadingReports = false;
   String? _reportError;
+  bool _endingSession = false;
+
+  late final ApiClient? _apiClient = _createApiClient();
+
+  ApiClient? _createApiClient() {
+    final baseUri = ApiConfig.baseUri;
+    if (baseUri == null) return null;
+    return ApiClient(
+      baseUri: baseUri,
+      accessToken: widget.accessToken,
+      onUnauthorized: () => unawaited(_endSession(expired: true)),
+    );
+  }
+
+  Future<bool> _endSession({bool expired = false}) async {
+    if (!mounted || _endingSession) return false;
+    _endingSession = true;
+
+    final baseUri = _apiClient?.baseUri;
+    final store = baseUri == null ? null : AuthSessionStore(baseUri);
+    var cleared = false;
+    try {
+      if (store == null) {
+        cleared = await DemoAuth.signOut();
+      } else {
+        await store.clear();
+        cleared = true;
+      }
+    } on Exception {
+      // Storage can fail independently of server logout.
+    }
+    if (!cleared && !expired) {
+      _endingSession = false;
+      return false;
+    }
+
+    if (!expired && baseUri != null) {
+      final logoutClient = ApiClient(
+        baseUri: baseUri,
+        accessToken: widget.accessToken,
+        timeout: const Duration(seconds: 5),
+      );
+      try {
+        await AuthApi(logoutClient).signOut();
+      } on ApiException {
+        // The local token is already cleared.
+      }
+    }
+
+    if (!mounted) return true;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+    if (expired) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('로그인 세션이 만료됐어요. 다시 로그인해 주세요.')),
+        );
+    }
+    return true;
+  }
 
   @override
   void initState() {
@@ -39,13 +110,13 @@ class _WorkerShellState extends State<WorkerShell> {
 
   Future<void> _loadReports() async {
     try {
-      final baseUri = ApiConfig.baseUri;
-      if (baseUri == null) return;
+      final client = _apiClient;
+      if (client == null) return;
       setState(() {
         _loadingReports = true;
         _reportError = null;
       });
-      final entries = await ReportListApi(ApiClient.fromConfig()).fetchAll();
+      final entries = await ReportListApi(client).fetchAll();
       if (!mounted) return;
       setState(() => _remoteEntries = entries);
     } on ApiException catch (error) {
@@ -93,10 +164,8 @@ class _WorkerShellState extends State<WorkerShell> {
     if (index < 0) {
       Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => ApiReportDetailPage(
-            reportId: entry.number,
-            client: ApiClient.fromConfig(),
-          ),
+          builder: (_) =>
+              ApiReportDetailPage(reportId: entry.number, client: _apiClient!),
         ),
       );
       return;
@@ -145,7 +214,7 @@ class _WorkerShellState extends State<WorkerShell> {
       appBar: const WorkerAppBar(),
       body: SafeArea(
         child: switch (_selectedTab) {
-          2 => const ProfilePage(),
+          2 => ProfilePage(onSignOut: _endSession),
           _ when _loadingReports => const Center(
             child: CircularProgressIndicator(),
           ),
