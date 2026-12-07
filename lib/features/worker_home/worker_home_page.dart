@@ -5,16 +5,19 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_button.dart';
 import '../reports/report_list_entry.dart';
+import 'worker_home_api.dart';
 
 class WorkerHomePage extends StatelessWidget {
   const WorkerHomePage({
     super.key,
     required this.entries,
+    this.summary,
     required this.onCreateReport,
     required this.onOpenReport,
   });
 
   final List<ReportListEntry> entries;
+  final WorkerHomeSummary? summary;
 
   final VoidCallback onCreateReport;
   final ValueChanged<ReportListEntry> onOpenReport;
@@ -27,18 +30,27 @@ class WorkerHomePage extends StatelessWidget {
       fontSize: 18,
       color: colors.onSurface,
     );
-    final counts = <ReportListStatus, int>{};
-    ReportListEntry? latest;
-    for (final entry in entries) {
-      counts.update(
-        entry.status.group,
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
-      if (latest == null || entry.receivedAt.isAfter(latest.receivedAt)) {
-        latest = entry;
-      }
-    }
+    final homeSummary = summary;
+    final counts = {
+      ReportListStatus.completed: entries
+          .where((entry) => entry.status == ReportListStatus.completed)
+          .length,
+      ReportListStatus.unreviewed:
+          homeSummary?.unreviewed ??
+          entries
+              .where((entry) => entry.status == ReportListStatus.unreviewed)
+              .length,
+      ReportListStatus.inProgress:
+          homeSummary?.inProgress ??
+          entries
+              .where(
+                (entry) => entry.status.group == ReportListStatus.inProgress,
+              )
+              .length,
+    };
+    final latest = homeSummary == null
+        ? entries.firstOrNull
+        : homeSummary.latest;
 
     final pending = entries.where((entry) => entry.hasPendingRequest).toList();
 
@@ -127,7 +139,7 @@ class WorkerHomePage extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: latest == null ? null : () => onOpenReport(latest!),
+            onTap: latest == null ? null : () => onOpenReport(latest),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 86),
               child: Padding(
