@@ -188,20 +188,31 @@ class _WorkerShellState extends State<WorkerShell> {
     if (submission != null) await _loadReports();
   }
 
-  void _openReport(ReportListEntry entry) {
+  Future<void> _openReport(ReportListEntry entry) async {
     final index = _submittedReports.indexWhere(
       (report) => report.number == entry.number,
     );
     if (index < 0) {
-      Navigator.of(context).push<void>(
+      final client = _apiClient!;
+      await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => ApiReportDetailPage(
             reportId: entry.number,
-            client: _apiClient!,
+            client: client,
             onFollowUpSubmitted: () => unawaited(_loadReports()),
           ),
         ),
       );
+      if (mounted && !_endingSession) {
+        try {
+          await _loadReportList(client);
+        } on ApiException catch (error) {
+          if (mounted && !_endingSession) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(error.message)));
+          }
+        }
+      }
       return;
     }
     final report = _submittedReports[index];
