@@ -15,9 +15,14 @@ import 'report_review_page.dart';
 import 'submitted_report.dart';
 
 class ReportCreatePage extends StatefulWidget {
-  const ReportCreatePage({super.key, required this.onSubmitted});
+  const ReportCreatePage({
+    super.key,
+    required this.onSubmitted,
+    this.sendReport,
+  });
 
   final ValueChanged<SubmittedReport> onSubmitted;
+  final Future<SubmittedReport> Function(SubmittedReport)? sendReport;
 
   @override
   State<ReportCreatePage> createState() => _ReportCreatePageState();
@@ -83,6 +88,7 @@ class _ReportCreatePageState extends State<ReportCreatePage> {
           equipment: _equipment.text.trim(),
           description: _description.text.trim(),
           onSubmitted: widget.onSubmitted,
+          sendReport: widget.sendReport,
         ),
       ),
     );

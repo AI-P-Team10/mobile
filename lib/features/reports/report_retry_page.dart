@@ -16,11 +16,13 @@ class ReportRetryPage extends StatefulWidget {
     required this.location,
     required this.isSending,
     required this.onRetry,
+    required this.failureMessage,
   });
 
   final Uint8List photo;
   final String location;
   final bool isSending;
+  final String failureMessage;
   final void Function(Uint8List photo, String location) onRetry;
 
   @override
@@ -142,7 +144,7 @@ class _ReportRetryPageState extends State<ReportRetryPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '연결 상태를 확인한 뒤 다시 시도해주세요.',
+                        widget.failureMessage,
                         style: secondary.copyWith(fontSize: 12),
                       ),
                     ],
