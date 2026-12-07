@@ -81,20 +81,23 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
       _sending = false;
     });
     widget.onSubmitted(receipt);
-  }
 
-  void _finish(ReportDestination destination) {
-    Navigator.of(context).pop(destination);
+    final destination = await showDialog<ReportDestination>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _ReceiptDialog(number: receipt.number),
+    );
+    if (mounted && destination != null) {
+      Navigator.of(context).pop(destination);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final receipt = _receipt;
-    final number = receipt?.number;
-    final isDemo = widget.sendReport == null;
+    final submitted = _receipt != null;
     final failure = _failureMessage;
-    if (failure != null && receipt == null) {
+    if (failure != null && !submitted) {
       return PopScope(
         canPop: !_sending,
         child: ReportRetryPage(
@@ -106,11 +109,9 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
         ),
       );
     }
-    final location =
-        receipt?.locationAndEquipment ??
-        (widget.equipment.isEmpty
-            ? widget.location
-            : '${widget.location} / ${widget.equipment}');
+    final location = widget.equipment.isEmpty
+        ? widget.location
+        : '${widget.location} / ${widget.equipment}';
     const paleBlue = AppTheme.paleBlue;
     const blue = Color(0xFF1B64DA);
     const secondaryStyle = ButtonStyle(
@@ -119,19 +120,18 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
     );
 
     return PopScope(
-      canPop: number == null && !_sending,
+      canPop: !submitted && !_sending,
       child: Scaffold(
         appBar: const WorkerAppBar(),
         body: SafeArea(
           top: false,
           child: SingleChildScrollView(
-            key: ValueKey(number != null),
             padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  number == null ? '내용 확인 후 제출' : '제보가 접수됐어요',
+                  '내용 확인 후 제출',
                   style: AppTypography.bold.copyWith(
                     fontSize: 27,
                     height: 1,
@@ -140,11 +140,7 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                 ),
                 const SizedBox(height: 9),
                 Text(
-                  number == null
-                      ? '작성한 내용을 확인하고 제출해주세요.'
-                      : isDemo
-                      ? '데모 접수 결과입니다.'
-                      : '관리자가 제보 내용을 확인할 예정이에요.',
+                  '작성한 내용을 확인하고 제출해주세요.',
                   style: AppTypography.regular.copyWith(
                     fontSize: 13,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -158,89 +154,100 @@ class _ReportReviewPageState extends State<ReportReviewPage> {
                     height: 128,
                     child: ColoredBox(
                       color: paleBlue,
-                      child: number == null
-                          ? Image.memory(
-                              widget.photo,
-                              fit: BoxFit.contain,
-                              semanticLabel: '첨부 사진 1장',
-                            )
-                          : Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.check_circle_outline,
-                                    color: blue,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${isDemo ? '임시 접수 번호' : '접수 번호'} / $number',
-                                    textAlign: TextAlign.center,
-                                    style: AppTypography.bold.copyWith(
-                                      color: blue,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                      child: Image.memory(
+                        widget.photo,
+                        fit: BoxFit.contain,
+                        semanticLabel: '첨부 사진 1장',
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (number == null) ...[
-                  _ReportCard(title: '입력한 위치 · 설비', detail: location),
-                  const SizedBox(height: 10),
-                  _ReportCard(title: '상황 설명', detail: widget.description),
-                  const SizedBox(height: 10),
-                  const _ReportCard(
-                    title: '제출 후 처리',
-                    detail: '실제 접수 시 관리자가 제보 내용을 확인하고 현장 조치를 진행합니다.',
-                    highlighted: true,
-                  ),
-                  const SizedBox(height: 14),
-                  AppButton(
-                    label: '제보 제출',
-                    onPressed: () => _submit(widget.photo, widget.location),
-                    isLoading: _sending,
-                  ),
-                  const SizedBox(height: 10),
-                  AppButton(
-                    label: '내용 수정',
-                    onPressed: _sending
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    variant: AppButtonVariant.secondary,
-                    style: secondaryStyle,
-                  ),
-                ] else ...[
-                  _ReportCard(
-                    title: '현재 상태',
-                    detail: '${isDemo ? '데모 접수 완료' : '접수 완료'}\n$location',
-                  ),
-                  const SizedBox(height: 10),
-                  _ReportCard(
-                    title: '제보 및 처리 이력',
-                    detail: isDemo
-                        ? '내 제보에서 이번에 접수한 데모 제보를 확인할 수 있어요.'
-                        : '내 제보에서 접수한 제보의 진행 상황을 확인할 수 있어요.',
-                    highlighted: true,
-                  ),
-                  const SizedBox(height: 14),
-                  AppButton(
-                    label: '내 제보 확인',
-                    onPressed: () => _finish(ReportDestination.myReports),
-                  ),
-                  const SizedBox(height: 10),
-                  AppButton(
-                    label: '홈으로',
-                    onPressed: () => _finish(ReportDestination.home),
-                    variant: AppButtonVariant.secondary,
-                    style: secondaryStyle,
-                  ),
-                ],
+                _ReportCard(title: '입력한 위치 · 설비', detail: location),
+                const SizedBox(height: 10),
+                _ReportCard(title: '상황 설명', detail: widget.description),
+                const SizedBox(height: 10),
+                const _ReportCard(
+                  title: '제출 후 처리',
+                  detail: '실제 접수 시 관리자가 제보 내용을 확인하고 현장 조치를 진행합니다.',
+                  highlighted: true,
+                ),
+                const SizedBox(height: 14),
+                AppButton(
+                  label: '제보 제출',
+                  onPressed: submitted
+                      ? null
+                      : () => _submit(widget.photo, widget.location),
+                  isLoading: _sending,
+                ),
+                const SizedBox(height: 10),
+                AppButton(
+                  label: '내용 수정',
+                  onPressed: _sending || submitted
+                      ? null
+                      : () => Navigator.of(context).pop(),
+                  variant: AppButtonVariant.secondary,
+                  style: secondaryStyle,
+                ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReceiptDialog extends StatelessWidget {
+  const _ReceiptDialog({required this.number});
+
+  final String number;
+
+  @override
+  Widget build(BuildContext context) {
+    const blue = Color(0xFF1B64DA);
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        constraints: const BoxConstraints(maxWidth: 300),
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '제보가 접수됐어요',
+                textAlign: TextAlign.center,
+                style: AppTypography.bold.copyWith(fontSize: 20),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '접수 번호 $number',
+                textAlign: TextAlign.center,
+                style: AppTypography.bold.copyWith(fontSize: 13, color: blue),
+              ),
+              const SizedBox(height: 16),
+              AppButton(
+                label: '내 제보 확인',
+                onPressed: () =>
+                    Navigator.of(context).pop(ReportDestination.myReports),
+              ),
+              const SizedBox(height: 8),
+              AppButton(
+                label: '홈으로',
+                variant: AppButtonVariant.secondary,
+                style: const ButtonStyle(
+                  backgroundColor: WidgetStatePropertyAll(AppTheme.paleBlue),
+                  foregroundColor: WidgetStatePropertyAll(blue),
+                ),
+                onPressed: () =>
+                    Navigator.of(context).pop(ReportDestination.home),
+              ),
+            ],
           ),
         ),
       ),
