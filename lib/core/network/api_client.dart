@@ -10,7 +10,8 @@ class ApiClient {
   const ApiClient({
     required this.baseUri,
     this.accessToken,
-    this.onUnauthorized,
+    this.currentAccessToken,
+    this.refreshAccessToken,
     this.timeout = const Duration(seconds: 15),
   });
 
@@ -24,7 +25,8 @@ class ApiClient {
 
   final Uri baseUri;
   final String? accessToken;
-  final void Function()? onUnauthorized;
+  final String? Function()? currentAccessToken;
+  final Future<String?> Function(String rejectedToken)? refreshAccessToken;
   final Duration timeout;
 
   Future<Object?> getJson(
@@ -91,9 +93,39 @@ class ApiClient {
       ],
       queryParameters: queryParameters,
     );
+    final token = currentAccessToken == null
+        ? accessToken
+        : currentAccessToken!();
+    try {
+      return await _sendAttempt(method, uri, writeBody, token);
+    } on ApiException catch (error) {
+      final refresh = refreshAccessToken;
+      if (error.statusCode != HttpStatus.unauthorized ||
+          token == null ||
+          refresh == null) {
+        rethrow;
+      }
+      final updatedToken = await refresh(token);
+      if (updatedToken == null) rethrow;
+      return _sendAttempt(method, uri, writeBody, updatedToken);
+    }
+  }
+
+  Future<Object?> _sendAttempt(
+    String method,
+    Uri uri,
+    Future<void> Function(HttpClientRequest)? writeBody,
+    String? token,
+  ) async {
     final client = HttpClient();
     try {
-      return await _request(client, method, uri, writeBody).timeout(timeout);
+      return await _request(
+        client,
+        method,
+        uri,
+        writeBody,
+        token,
+      ).timeout(timeout);
     } on TimeoutException {
       throw const ApiException('서버 응답이 지연되고 있어요. 다시 시도해 주세요.');
     } on IOException {
@@ -110,11 +142,11 @@ class ApiClient {
     String method,
     Uri uri,
     Future<void> Function(HttpClientRequest)? writeBody,
+    String? token,
   ) async {
     final request = await client.openUrl(method, uri);
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final token = accessToken;
     if (token != null) {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
     }
@@ -122,9 +154,6 @@ class ApiClient {
 
     final response = await request.close();
     final statusCode = response.statusCode;
-    if (statusCode == HttpStatus.unauthorized && token != null) {
-      onUnauthorized?.call();
-    }
     final responseBody = await response.transform(utf8.decoder).join();
     if (statusCode < 200 || statusCode >= 300) {
       throw _readError(statusCode, responseBody);
