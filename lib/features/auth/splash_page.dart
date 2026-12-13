@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/api_config.dart';
 import 'auth_session_store.dart';
+import 'auth_tokens.dart';
 import 'demo_auth.dart';
 import 'login_page.dart';
 import 'worker_shell.dart';
@@ -22,15 +23,15 @@ class _SplashPageState extends State<SplashPage> {
   void initState() {
     super.initState();
     _transition = Timer(const Duration(milliseconds: 800), () async {
-      String? token;
+      AuthTokens? tokens;
       var signedIn = false;
       try {
         final baseUri = ApiConfig.baseUri;
         if (baseUri == null) {
           signedIn = await DemoAuth.restoreSession();
         } else {
-          token = await AuthSessionStore(baseUri).restore();
-          signedIn = token != null;
+          tokens = await AuthSessionStore(baseUri).restore();
+          signedIn = tokens != null;
         }
       } on Exception {
         // An unavailable store or invalid configuration starts at login.
@@ -39,7 +40,7 @@ class _SplashPageState extends State<SplashPage> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) =>
-              signedIn ? WorkerShell(accessToken: token) : const LoginPage(),
+              signedIn ? WorkerShell(tokens: tokens) : const LoginPage(),
         ),
       );
     });

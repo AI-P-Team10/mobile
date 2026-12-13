@@ -18,14 +18,15 @@ import '../worker_home/worker_home_api.dart';
 import '../worker_home/worker_home_page.dart';
 import 'auth_api.dart';
 import 'auth_session_store.dart';
+import 'auth_tokens.dart';
 import 'demo_auth.dart';
 import 'login_page.dart';
 import 'profile_page.dart';
 
 class WorkerShell extends StatefulWidget {
-  const WorkerShell({super.key, this.accessToken});
+  const WorkerShell({super.key, this.tokens});
 
-  final String? accessToken;
+  final AuthTokens? tokens;
 
   @override
   State<WorkerShell> createState() => _WorkerShellState();
@@ -45,6 +46,9 @@ class _WorkerShellState extends State<WorkerShell> {
   String? _homeSummaryError;
   bool _endingSession = false;
 
+  late AuthTokens? _tokens = widget.tokens;
+  Future<String?>? _refreshInFlight;
+
   late final ApiClient? _apiClient = _createApiClient();
 
   ApiClient? _createApiClient() {
@@ -52,15 +56,64 @@ class _WorkerShellState extends State<WorkerShell> {
     if (baseUri == null) return null;
     return ApiClient(
       baseUri: baseUri,
-      accessToken: widget.accessToken,
-      onUnauthorized: () => unawaited(_endSession(expired: true)),
+      currentAccessToken: () => _endingSession ? null : _tokens?.accessToken,
+      refreshAccessToken: _refreshAccessToken,
     );
+  }
+
+  Future<String?> _refreshAccessToken(String rejectedToken) async {
+    if (!mounted || _endingSession) return null;
+    final pending = _refreshInFlight;
+    if (pending != null) return pending;
+    final tokens = _tokens;
+    if (tokens == null) return null;
+    if (rejectedToken != tokens.accessToken) return tokens.accessToken;
+    final refreshToken = tokens.refreshToken;
+    if (refreshToken == null) {
+      await _endSession(expired: true);
+      return null;
+    }
+
+    final refresh = _rotateTokens(_apiClient!.baseUri, refreshToken);
+    _refreshInFlight = refresh;
+    try {
+      return await refresh;
+    } finally {
+      _refreshInFlight = null;
+    }
+  }
+
+  Future<String?> _rotateTokens(Uri baseUri, String refreshToken) async {
+    final AuthTokens updated;
+    try {
+      updated = await AuthApi(ApiClient(baseUri: baseUri))
+          .refresh(refreshToken);
+    } on ApiException catch (error) {
+      if (error.statusCode != 401) rethrow;
+      await _endSession(expired: true);
+      return null;
+    }
+
+    _tokens = updated;
+    try {
+      await AuthSessionStore(baseUri).save(updated);
+    } on Exception {
+      throw const ApiException('갱신된 로그인 상태를 저장하지 못했어요.');
+    }
+    return mounted && !_endingSession ? updated.accessToken : null;
   }
 
   Future<bool> _endSession({bool expired = false}) async {
     if (!mounted || _endingSession) return false;
     _endingSession = true;
 
+    if (!expired) {
+      try {
+        await _refreshInFlight;
+      } on ApiException {
+        // Continue signing out even if the pending refresh failed.
+      }
+    }
     final baseUri = _apiClient?.baseUri;
     final store = baseUri == null ? null : AuthSessionStore(baseUri);
     var cleared = false;
@@ -79,10 +132,24 @@ class _WorkerShellState extends State<WorkerShell> {
       return false;
     }
 
-    if (!expired && baseUri != null) {
+    final tokens = _tokens;
+    _tokens = null;
+    if (!expired && baseUri != null && tokens != null) {
+      final refreshToken = tokens.refreshToken;
       final logoutClient = ApiClient(
         baseUri: baseUri,
-        accessToken: widget.accessToken,
+        accessToken: tokens.accessToken,
+        refreshAccessToken: refreshToken == null
+            ? null
+            : (_) async {
+                final updated = await AuthApi(
+                  ApiClient(
+                    baseUri: baseUri,
+                    timeout: const Duration(seconds: 5),
+                  ),
+                ).refresh(refreshToken);
+                return updated.accessToken;
+              },
         timeout: const Duration(seconds: 5),
       );
       try {

@@ -9,6 +9,7 @@ import '../../core/widgets/app_text_field.dart';
 
 import 'auth_api.dart';
 import 'auth_session_store.dart';
+import 'auth_tokens.dart';
 import 'demo_auth.dart';
 import 'worker_shell.dart';
 
@@ -41,13 +42,13 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isSubmitting = true);
     final email = _emailController.text.trim();
     final password = _passwordController.text;
-    String? token;
+    AuthTokens? tokens;
     String? error;
     try {
       if (ApiConfig.hasServer) {
         final client = ApiClient.fromConfig();
-        token = await AuthApi(client).signIn(email, password);
-        await AuthSessionStore(client.baseUri).save(token);
+        tokens = await AuthApi(client).signIn(email, password);
+        await AuthSessionStore(client.baseUri).save(tokens);
       } else {
         error = await DemoAuth.signIn(email, password);
       }
@@ -70,7 +71,7 @@ class _LoginPageState extends State<LoginPage> {
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => WorkerShell(accessToken: token)),
+      MaterialPageRoute<void>(builder: (_) => WorkerShell(tokens: tokens)),
     );
   }
 
